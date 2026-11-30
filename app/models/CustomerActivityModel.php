@@ -12,12 +12,13 @@ final class CustomerActivityModel
         $report = SupaClient::rows('POST', 'rpc/customer_activity_report', null, [
             'p_from' => $from->format('Y-m-d'), 'p_to' => $to->format('Y-m-d'),
         ]);
-        foreach (['customers', 'guest_purchases', 'purchases'] as $key) {
+        foreach (['customers', 'guest_purchases', 'purchases', 'new_customers', 'returning_customers'] as $key) {
             if (!isset($report[$key]) || !is_numeric($report[$key]) || $report[$key] < 0) {
                 throw new RuntimeException('Invalid customer activity response.');
             }
             $report[$key] = (int) $report[$key];
         }
+        if ($report['new_customers'] + $report['returning_customers'] !== $report['customers']) throw new RuntimeException('Inconsistent customer totals.');
         if (!isset($report['daily']) || !is_array($report['daily']) || count($report['daily']) !== $from->diff($to)->days + 1) {
             throw new RuntimeException('Incomplete customer activity response.');
         }

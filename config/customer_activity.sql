@@ -12,6 +12,15 @@ BEGIN
       FROM purchases
       WHERE purchased_at >= (p_from::timestamp AT TIME ZONE 'America/Toronto')
         AND purchased_at < ((p_to + 1)::timestamp AT TIME ZONE 'America/Toronto')
+    ), first_purchases AS (
+      -- Restrict the history lookup to members active in this period.
+      SELECT p.customer_id, min(p.purchased_at) AS first_at FROM purchases p
+      WHERE p.customer_id IN (SELECT customer_id FROM period_purchases)
+      GROUP BY p.customer_id
+    ), customer_types AS (
+      SELECT count(*) FILTER (WHERE first_at >= (p_from::timestamp AT TIME ZONE 'America/Toronto'))::int AS new_customers,
+             count(*) FILTER (WHERE first_at < (p_from::timestamp AT TIME ZONE 'America/Toronto'))::int AS returning_customers
+      FROM first_purchases
     ), days AS (
       SELECT p_from + n AS day FROM generate_series(0, p_to - p_from) n
     ), daily AS (
@@ -25,6 +34,8 @@ BEGIN
       'customers', (SELECT count(DISTINCT customer_id) FROM period_purchases),
       'guest_purchases', (SELECT count(*) FROM period_purchases WHERE customer_id IS NULL),
       'purchases', (SELECT count(*) FROM period_purchases),
+      'new_customers', (SELECT new_customers FROM customer_types),
+      'returning_customers', (SELECT returning_customers FROM customer_types),
       'daily', (SELECT jsonb_agg(to_jsonb(d) ORDER BY d.date) FROM daily d)
     )
   );
