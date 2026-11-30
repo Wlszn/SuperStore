@@ -27,7 +27,7 @@ mkdir -p logs
 start() {
     local name=$1
     shift
-    "$@" > "logs/$name.log" 2>&1 &
+    "$@" < /dev/null > "logs/$name.log" 2>&1 &    # no keyboard input: a background program must never wait on the terminal
     names+=("$name")
     pids+=($!)
     echo "  started  $name   (logs/$name.log)"
@@ -70,6 +70,11 @@ else
 fi
 
 # 2. The website. The scripts below send their data to it, so wait until it answers.
+if ss -ltn | grep -q ':8000 '; then
+    echo "  Port 8000 is already used: a website from an earlier start is still running."
+    echo "  Stop it with:  pkill -f 'php -S'   then run this script again."
+    stop_all
+fi
 start website php -S 0.0.0.0:8000 -t public
 for _ in $(seq 1 20); do
     curl -s -o /dev/null http://localhost:8000/login && break
