@@ -69,6 +69,7 @@ Self-checkout is RFID only: the page listens to `/api/scans/latest`, looks every
 |---|---|
 | `POST /api/ble-readings` | `{"mac": "c300455da512", "temp": 22.4, "hum": 41.0, "lux": 310, "motion": true, "battery": 95}`, sent by `ble.py`. Only `mac` is required; a value the sensor has not sent yet is `null`. |
 | `GET /api/ble-readings/latest` | The newest reading. Add `?mac=` to choose a sensor. |
+| `GET /api/ble-readings/sensors` | The newest reading for each sensor MAC, used by the fridge dashboard. |
 
 ```json
 {
