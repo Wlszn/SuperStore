@@ -131,6 +131,7 @@ $routes = [
     //MSP01 BLE sensor
     'POST /api/ble-readings'       => [BleApiController::class, 'store'],
     'GET /api/ble-readings/latest' => [BleApiController::class, 'latest'],
+    'GET /api/ble-readings/sensors' => [BleApiController::class, 'sensors'],
 
 ];
 
