@@ -6,6 +6,7 @@ namespace {
     define('APP_ROOT', dirname(__DIR__));
     require APP_ROOT . '/app/services/ReportPeriod.php';
     require APP_ROOT . '/app/services/SupaClient.php';
+    require APP_ROOT . '/app/services/CustomerActivitySource.php';
     require APP_ROOT . '/app/models/CustomerActivityModel.php';
     require APP_ROOT . '/app/controllers/ReportController.php';
     require APP_ROOT . '/app/controllers/CustomerActivityController.php';
@@ -29,7 +30,14 @@ namespace {
     $model = new \App\Models\CustomerActivityModel();
     $r=$model->activity($from,$to);
     check($r['busiest'][0]['date']==='2026-11-04','Busiest'); check($r['quietest'][0]['date']==='2026-11-03','Zero quiet day');
-    foreach ($GLOBALS['rpcResult'][1]['daily'] as &$d) $d['purchases']=0; unset($d);
+    $GLOBALS['rpcResult'][1]['purchases']++;
+    try { $model->activity($from,$to); throw new \LogicException('Inconsistent totals accepted'); } catch (\RuntimeException $e) {}
+    $GLOBALS['rpcResult']=$fixture;
+    $GLOBALS['rpcResult'][1]['new_customers']=1.5;
+    try { $model->activity($from,$to); throw new \LogicException('Fractional customer accepted'); } catch (\RuntimeException $e) {}
+    $GLOBALS['rpcResult']=$fixture;
+    foreach (['purchases','customers','guest_purchases','new_customers','returning_customers'] as $key) $GLOBALS['rpcResult'][1][$key]=0;
+    foreach ($GLOBALS['rpcResult'][1]['daily'] as &$d) { $d['purchases']=0; $d['customers']=0; $d['guest_purchases']=0; } unset($d);
     $r=$model->activity($from,$to); check(count($r['busiest'])===3 && count($r['quietest'])===3,'All ties');
     $controller=new \App\Controllers\CustomerActivityController();
     $_SESSION=[]; $_GET=['from'=>'2026-11-02','to'=>'2026-11-04'];

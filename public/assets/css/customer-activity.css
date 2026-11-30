@@ -21,3 +21,11 @@
 
 .activity-filter-note { padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--blue-wash); color: var(--text); line-height: 1.5; }
 #activity-export[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+
+/* This four-cell summary should fit beside the chart without a horizontal scrollbar. */
+.activity-type-summary { min-width: 0; }
+.activity-type-summary table { min-width: 0; width: 100%; table-layout: fixed; }
+.activity-type-summary th, .activity-type-summary td { padding: 10px 8px; overflow-wrap: anywhere; }
+.activity-type-summary th:first-child { width: 46%; }
+.activity-type-summary td { font-variant-numeric: tabular-nums; font-weight: 600; }
+.activity-type-summary caption { padding-inline: 8px; line-height: 1.5; }
