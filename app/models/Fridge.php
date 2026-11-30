@@ -13,13 +13,13 @@ use InvalidArgumentException;
 class Fridge
 {
     private const TABLE = 'fridge';
-    private const COLUMNS = 'id,name,max_temp';
+    private const COLUMNS = 'id,name,max_temp,ble_mac';
 
     // Sanity limits for a fridge threshold (°C). The column is NUMERIC(4,1).
     private const MIN_TEMP = -30.0;
     private const MAX_TEMP = 50.0;
 
-    /** All fridges, e.g. for the threshold settings page. */
+    /** All fridges and their configured BLE sensor MACs. */
     public function all(): array
     {
         $rows = SupaClient::rows('GET', self::TABLE, [
@@ -106,11 +106,43 @@ class Fridge
         return $rows !== [];
     }
 
+    /** Change a fridge's threshold and its assigned BLE sensor. */
+    public function updateSettings(int $id, float $maxTemp, ?string $bleMac): bool
+    {
+        if ($maxTemp < self::MIN_TEMP || $maxTemp > self::MAX_TEMP) {
+            throw new InvalidArgumentException(
+                sprintf('Threshold must be between %.0f and %.0f °C.', self::MIN_TEMP, self::MAX_TEMP)
+            );
+        }
+        if ($bleMac !== null && preg_match('/^[0-9a-f]{12}$/', $bleMac) !== 1) {
+            throw new InvalidArgumentException('Choose a valid BLE sensor.');
+        }
+
+        $rows = SupaClient::rows('PATCH', self::TABLE, ['id' => 'eq.' . $id], [
+            'max_temp' => round($maxTemp, 1),
+            'ble_mac'  => $bleMac,
+        ]);
+
+        return $rows !== [];
+    }
+
+    /** Whether another fridge already uses this BLE sensor. */
+    public function bleMacAssignedToAnotherFridge(string $bleMac, int $fridgeId): bool
+    {
+        return SupaClient::rows('GET', self::TABLE, [
+            'select'  => 'id',
+            'ble_mac' => 'eq.' . $bleMac,
+            'id'      => 'neq.' . $fridgeId,
+            'limit'   => 1,
+        ]) !== [];
+    }
+
     /** Make sure every value has a predictable PHP type. */
     private function normalize(array $row): array
     {
         $row['id'] = (int) $row['id'];
         $row['max_temp'] = (float) $row['max_temp'];
+        $row['ble_mac'] = $row['ble_mac'] ?? null;
 
         return $row;
     }

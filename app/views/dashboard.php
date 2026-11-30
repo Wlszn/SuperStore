@@ -47,7 +47,8 @@ $arc = 'M 30.72 140 A 80 80 0 1 1 169.28 140';
 <div class="fridge-grid">
     <?php foreach ($fridges as $fridge): ?>
         <?php $id = (int) $fridge['id']; ?>
-        <article class="fridge" data-fridge="<?= $id ?>" data-limit="<?= $e($fridge['max_temp']) ?>" data-state="waiting" aria-labelledby="fridge-<?= $id ?>-name">
+        <article class="fridge" data-fridge="<?= $id ?>" data-limit="<?= $e($fridge['max_temp']) ?>"
+            data-ble-mac="<?= $e($fridge['ble_mac'] ?? '') ?>" data-state="waiting" aria-labelledby="fridge-<?= $id ?>-name">
             <header class="fridge-head">
                 <h2 id="fridge-<?= $id ?>-name"><?= $e($fridge['name']) ?></h2>
                 <span class="fridge-state" data-role="state" data-i18n>Waiting</span>
@@ -79,18 +80,41 @@ $arc = 'M 30.72 140 A 80 80 0 1 1 169.28 140';
                 </figure>
             </div>
 
+            <p class="ble-extra-label" data-i18n>Additional BLE readings</p>
+            <dl class="fridge-ble-metrics" aria-label="Additional BLE readings" data-i18n-aria-label="Additional BLE readings">
+                <div>
+                    <dt data-i18n>Light</dt>
+                    <dd><span data-role="illuminance">--</span><small>lux</small></dd>
+                </div>
+                <div>
+                    <dt data-i18n>Motion</dt>
+                    <dd data-role="motion">--</dd>
+                </div>
+                <div>
+                    <dt data-i18n>Battery</dt>
+                    <dd><span data-role="battery">--</span><small>%</small></dd>
+                </div>
+            </dl>
+
             <p class="fridge-meta" data-role="updated" data-i18n>No reading yet</p>
 
             <form class="limit-form" data-limit-form novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                 <input type="hidden" name="fridge_id" value="<?= $id ?>">
+                <label for="ble-mac-<?= $id ?>" data-i18n>BLE sensor</label>
+                <select id="ble-mac-<?= $id ?>" name="ble_mac" data-ble-mac-select data-current-mac="<?= $e($fridge['ble_mac'] ?? '') ?>">
+                    <option value="" data-i18n>Unassigned</option>
+                    <?php if (!empty($fridge['ble_mac'])): ?>
+                        <option value="<?= $e($fridge['ble_mac']) ?>" selected><?= $e(strtoupper($fridge['ble_mac'])) ?></option>
+                    <?php endif; ?>
+                </select>
                 <label for="limit-<?= $id ?>" data-i18n>Alert above</label>
                 <span class="limit-input">
                     <input id="limit-<?= $id ?>" name="max_temp" type="number" step="0.5" min="-30" max="50"
                         inputmode="decimal" value="<?= number_format($fridge['max_temp'], 1, '.', '') ?>" required>
                     <span aria-hidden="true">°C</span>
                 </span>
-                <button class="button" type="submit" data-i18n>Save limit</button>
+                <button class="button" type="submit" data-i18n>Save settings</button>
             </form>
         </article>
     <?php endforeach; ?>
@@ -100,15 +124,5 @@ $arc = 'M 30.72 140 A 80 80 0 1 1 169.28 140';
     <p class="empty" data-i18n>No fridges yet. Add them in the fridge table (see config/db.sql).</p>
 <?php endif; ?>
 
-<section class="ble-readings" aria-labelledby="ble-heading">
-    <header class="ble-readings-head">
-        <h2 id="ble-heading" data-i18n>BLE sensor readings</h2>
-        <span class="ble-readings-status" id="ble-status" role="status" data-i18n>Loading BLE readings...</span>
-    </header>
-    <div class="ble-grid" id="ble-sensors"></div>
-    <p class="empty" id="ble-empty" data-i18n>No BLE readings yet.</p>
-</section>
-
 <script src="/assets/js/dashboard.js" defer></script>
-<script src="/assets/js/ble-dashboard.js" defer></script>
 <?php require __DIR__ . '/products/_end.php'; ?>
