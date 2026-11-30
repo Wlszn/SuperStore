@@ -28,6 +28,7 @@ final class ReportPeriod
             'to' => $value('to', $today->format('Y-m-d')),
         ];
         $parse = static function (string $raw) use ($zone): DateTimeImmutable {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $raw)) throw new InvalidArgumentException('Enter a valid date in each active date field.');
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $raw, $zone);
             if (!$date || $date->format('Y-m-d') !== $raw) throw new InvalidArgumentException('Enter a valid date in each active date field.');
             return $date;
