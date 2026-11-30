@@ -89,6 +89,16 @@ class BleReading
         return $rows ? $this->normalize($rows[0]) : null;
     }
 
+    /** Last positive motion observation for this sensor, including older readings. */
+    public function lastMotionAt(string $mac, string $through): ?string
+    {
+        $rows = SupaClient::rows('GET', self::TABLE, [
+            'select' => 'recorded_at', 'mac' => 'eq.' . $mac, 'motion' => 'eq.true',
+            'recorded_at' => 'lte.' . $through, 'order' => 'recorded_at.desc', 'limit' => 1,
+        ]);
+        return $rows[0]['recorded_at'] ?? null;
+    }
+
     /** Make sure every value has a predictable PHP type (null stays null). */
     private function normalize(array $row): array
     {

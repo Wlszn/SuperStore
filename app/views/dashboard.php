@@ -100,5 +100,16 @@ $arc = 'M 30.72 140 A 80 80 0 1 1 169.28 140';
     <p class="empty" data-i18n>No fridges yet. Add them in the fridge table (see config/db.sql).</p>
 <?php endif; ?>
 
+<section class="panel msp-panel" aria-labelledby="msp-heading">
+    <header class="msp-heading"><div><h2 id="msp-heading" data-i18n>Store environment</h2><p class="subtext" data-i18n>Minew MSP01 · Temperature, humidity, light and motion</p></div><span class="live" id="msp-status" role="status"><span class="live-dot" aria-hidden="true"></span><span id="msp-status-text" data-i18n>Connecting...</span></span></header>
+    <div class="msp-grid">
+        <?php foreach (['temperature' => ['Temperature', '°C'], 'humidity' => ['Humidity', '%'], 'illuminance' => ['Light intensity', 'lux'], 'motion' => ['Motion', '']] as $key => [$label, $unit]): ?>
+        <div class="msp-metric"><h3 data-i18n><?= $label ?></h3><p><strong id="msp-<?= $key ?>">—</strong> <span><?= $unit ?></span></p><span class="subtext" id="msp-<?= $key ?>-hint" data-i18n>Waiting for data</span></div>
+        <?php endforeach; ?>
+    </div>
+    <footer class="msp-footer"><span id="msp-updated" data-i18n>No readings yet.</span><span><span data-i18n>Last motion</span>: <time id="msp-last-motion" data-i18n>Not recorded</time></span><span><span data-i18n>Battery</span>: <strong id="msp-battery">—</strong></span><button type="button" class="button" id="msp-retry" data-i18n>Refresh sensor</button></footer>
+    <p class="subtext" data-i18n>Refreshes every 5 seconds. Readings older than 2 minutes are marked offline.</p>
+</section>
+<script src="/assets/js/msp01.js" defer></script>
 <script src="/assets/js/dashboard.js" defer></script>
 <?php require __DIR__ . '/products/_end.php'; ?>

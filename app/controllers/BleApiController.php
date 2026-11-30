@@ -96,8 +96,15 @@ class BleApiController
             }
         }
 
+        // Keep the dashboard pinned to the configured MSP01 when several sensors exist.
+        if ($mac === null && !empty($_ENV['BLE_SENSOR_MAC'])) {
+            $mac = BleReading::normalizeMac((string) $_ENV['BLE_SENSOR_MAC']);
+        }
+        header('Cache-Control: no-store');
         try {
-            jsonResponse(200, ['status' => 'success', 'reading' => $this->readings->latest($mac)]);
+            $reading = $this->readings->latest($mac);
+            $lastMotion = $reading === null ? null : $this->readings->lastMotionAt($reading['mac'], $reading['recorded_at']);
+            jsonResponse(200, ['status' => 'success', 'reading' => $reading, 'last_motion_at' => $lastMotion]);
         } catch (RuntimeException $e) {
             jsonResponse(500, ['status' => 'error', 'message' => 'Could not load the latest reading.']);
         }

@@ -87,3 +87,8 @@ Self-checkout is RFID only: the page listens to `/api/scans/latest`, looks every
 ```
 
 `reading` is `null` until the sensor has sent something, and any single value can be `null`. Units: °C, % relative humidity, lux, battery %.
+### MSP01 dashboard metadata (Phase 4)
+
+`GET /api/ble-readings/latest` also returns `last_motion_at` (ISO timestamp or null). It is the most recent stored positive motion reading for the selected sensor, even when its latest reading has no motion. With no `mac` query, `BLE_SENSOR_MAC` selects the configured MSP01; otherwise the latest sensor is used. The response is not cached. `reading: null` means no observations yet. The dashboard polls every 5 seconds and marks readings older than 120 seconds offline. Historical values remain visible and labelled; stale motion is shown as unknown. All display times use America/Toronto.
+
+Reapply `config/ble.sql` to add the partial last-motion lookup index. Validate on the Pi by waving at the PIR, covering the light sensor, stopping the BLE bridge for over two minutes, then restarting it. Verify values, last-motion time, offline state and recovery. Physical hardware checks are separate from the automated simulated-response tests.

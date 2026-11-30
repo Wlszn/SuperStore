@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS ble_readings (
 CREATE INDEX IF NOT EXISTS idx_ble_readings_mac_time ON ble_readings (mac, recorded_at DESC);
 
 ALTER TABLE ble_readings ENABLE ROW LEVEL SECURITY;
+-- Speeds up the dashboard's historical last-motion lookup per sensor.
+CREATE INDEX IF NOT EXISTS idx_ble_last_motion ON ble_readings (mac, recorded_at DESC) WHERE motion IS TRUE;
