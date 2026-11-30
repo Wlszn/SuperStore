@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\FanState;
-use App\Models\BleReading;
 use App\Models\Fridge;
 use App\Models\Reading;
 use InvalidArgumentException;
@@ -15,14 +14,12 @@ class ReadingApiController
     private Fridge $fridges;
     private Reading $readings;
     private FanState $fan;
-    private BleReading $bleReadings;
 
     public function __construct()
     {
         $this->fridges = new Fridge();
         $this->readings = new Reading();
         $this->fan = new FanState();
-        $this->bleReadings = new BleReading();
     }
 
     /** POST /api/readings with a JSON body: {"fridge": "Frig1", "temp": 4.0, "hum": 55.0} */
@@ -85,32 +82,20 @@ class ReadingApiController
 
     /**
      * GET /api/readings/latest: everything the dashboard needs in one call.
-     * The dashboard polls this every 2 seconds for mapped BLE readings, sensors,
-     * thresholds and the fan.
+     * The dashboard polls this every 2 seconds, so it makes only 2 Supabase
+     * requests (fridges with their newest reading, then the fan).
      */
     public function latest(): void
     {
         try {
-            $bleSensors = $this->bleReadings->latestBySensor();
-            $readingsByMac = [];
-            foreach ($bleSensors as $reading) {
-                $readingsByMac[$reading['mac']] = $reading;
-            }
-
-            $fridges = array_map(static function (array $fridge) use ($readingsByMac): array {
-                $reading = $fridge['ble_mac'] === null ? null : ($readingsByMac[$fridge['ble_mac']] ?? null);
-                $fridge['reading'] = $reading;
-                $fridge['over_threshold'] = $reading !== null
-                    && $reading['temperature'] !== null
-                    && $reading['temperature'] > $fridge['max_temp'];
-
-                return $fridge;
-            }, $this->fridges->all());
+            $fridges = array_map(fn(array $fridge): array => $fridge + [
+                // 'reading' is null until the fridge has sent something
+                'over_threshold' => $fridge['reading'] !== null && $fridge['reading']['temperature'] > $fridge['max_temp'],
+            ], $this->fridges->allWithLatestReading());
 
             jsonResponse(200, [
                 'status' => 'success',
                 'fridges' => $fridges,
-                'ble_sensors' => $bleSensors,
                 'fan' => $this->fan->current(),
             ]);
         } catch (RuntimeException $e) {

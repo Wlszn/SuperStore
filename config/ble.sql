@@ -12,10 +12,6 @@ CREATE TABLE IF NOT EXISTS ble_readings (
 );
 CREATE INDEX IF NOT EXISTS idx_ble_readings_mac_time ON ble_readings (mac, recorded_at DESC);
 
-ALTER TABLE fridge ADD COLUMN IF NOT EXISTS ble_mac VARCHAR(12)
-  CHECK (ble_mac IS NULL OR ble_mac ~ '^[0-9a-f]{12}$');
-CREATE UNIQUE INDEX IF NOT EXISTS idx_fridge_ble_mac ON fridge (ble_mac) WHERE ble_mac IS NOT NULL;
-
 ALTER TABLE ble_readings ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE VIEW ble_latest_readings WITH (security_invoker = true) AS

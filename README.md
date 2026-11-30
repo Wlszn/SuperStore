@@ -29,7 +29,7 @@ The application has two sides:
 **Phase 2: Fridge monitoring**
 - Two ESP32 + DHT11 sensors publish temperature and humidity over MQTT (`Frig1`, `Frig2`)
 - Existing fridge dashboard keeps its live gauges, fan controls and per-fridge temperature thresholds
-- Assign one BLE MAC per fridge; its gauges use BLE temperature/humidity and the card adds light, motion and battery
+- Supplemental BLE readings panel with temperature, humidity, light, motion and battery from `ble_readings`
 - Global fan status and control; ESP32 temperature alerts are still sent by `monitor.py`
 - Per-fridge temperature thresholds stored in the database
 - Email alert when a fridge is too warm; replying **YES** turns the fan (DC motor) on
@@ -102,7 +102,7 @@ Copy `.env.example` to `.env` and fill in:
 
 ### 2. Database
 
-For a fresh database, run `config/db.sql` in the Supabase SQL Editor. Then apply `config/checkout.sql`, `config/receipt_emails.sql`, `config/reports.sql`, `config/ble.sql` and `config/password_resets.sql`, in that order. All five are safe to run again on an existing database; rerun `config/ble.sql` there to add the fridge-to-sensor mapping. Give your account admin access:
+For a fresh database, run `config/db.sql` in the Supabase SQL Editor. Then apply `config/checkout.sql`, `config/receipt_emails.sql`, `config/reports.sql`, `config/ble.sql` and `config/password_resets.sql`, in that order. All five are safe to run again on an existing database. Give your account admin access:
 
 ```sql
 UPDATE customers SET is_admin = TRUE WHERE email = 'you@example.com';

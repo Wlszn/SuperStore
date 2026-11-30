@@ -1,8 +1,7 @@
 CREATE TABLE fridge (
   id        INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name      VARCHAR(50) NOT NULL UNIQUE,
-  max_temp  NUMERIC(4,1) NOT NULL DEFAULT 8.0,
-  ble_mac   VARCHAR(12) CHECK (ble_mac IS NULL OR ble_mac ~ '^[0-9a-f]{12}$')
+  max_temp  NUMERIC(4,1) NOT NULL DEFAULT 8.0
 );
 
 CREATE TABLE readings (

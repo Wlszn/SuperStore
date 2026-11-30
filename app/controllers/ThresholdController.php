@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Fridge;
-use App\Models\BleReading;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -92,12 +91,6 @@ class ThresholdController
             $errors['max_temp'] = 'The temperature must be a number, for example 8 or 8.5.';
         }
 
-        $rawBleMac = trim((string) ($_POST['ble_mac'] ?? ''));
-        $bleMac = $rawBleMac === '' ? null : BleReading::normalizeMac($rawBleMac);
-        if ($rawBleMac !== '' && $bleMac === null) {
-            $errors['ble_mac'] = 'Choose a valid BLE sensor.';
-        }
-
         if ($errors !== []) {
             $this->respond(422, [
                 'status'  => 'error',
@@ -112,19 +105,7 @@ class ThresholdController
         // 2. Save it.
         try {
             $fridge = $this->fridges->find($fridgeId);
-            if ($fridge === null) {
-                $this->respond(404, ['status' => 'error', 'message' => 'That fridge does not exist.']);
-                return;
-            }
-            if ($bleMac !== null && $this->fridges->bleMacAssignedToAnotherFridge($bleMac, $fridgeId)) {
-                $this->respond(422, [
-                    'status'  => 'error',
-                    'message' => 'That BLE sensor is already assigned to another fridge.',
-                    'errors'  => ['ble_mac' => 'That BLE sensor is already assigned to another fridge.'],
-                ]);
-                return;
-            }
-            if (!$this->fridges->updateSettings($fridgeId, $maxTemp, $bleMac)) {
+            if ($fridge === null || !$this->fridges->updateMaxTemp($fridgeId, $maxTemp)) {
                 $this->respond(404, ['status' => 'error', 'message' => 'That fridge does not exist.']);
                 return;
             }
@@ -145,13 +126,8 @@ class ThresholdController
 
         $this->respond(200, [
             'status'  => 'success',
-            'message' => sprintf('Settings for %s saved.', $fridge['name']),
-            'fridge'  => [
-                'id'       => $fridgeId,
-                'name'     => $fridge['name'],
-                'max_temp' => round($maxTemp, 1),
-                'ble_mac'  => $bleMac,
-            ],
+            'message' => sprintf('Threshold for %s is now %s °C.', $fridge['name'], round($maxTemp, 1)),
+            'fridge'  => ['id' => $fridgeId, 'name' => $fridge['name'], 'max_temp' => round($maxTemp, 1)],
         ]);
     }
 

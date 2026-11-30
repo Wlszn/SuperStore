@@ -663,18 +663,28 @@ input.basket-quantity { width: 5rem; font-variant-numeric: tabular-nums; }
 .limit-input input { width: 86px; text-align: right; font-variant-numeric: tabular-nums; }
 .limit-input input[aria-invalid="true"] { border-color: var(--red); }
 
-.ble-extra-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
-.fridge-ble-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 16px; }
-.fridge-ble-metrics dt { margin-bottom: 3px; color: var(--muted); font-size: 11px; }
-.fridge-ble-metrics dd { display: flex; align-items: baseline; gap: 4px; margin: 0; font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.fridge-ble-metrics small { color: var(--muted); font-size: 11px; font-weight: 500; }
-.limit-form select { min-width: 150px; max-width: 200px; }
-.limit-form select[aria-invalid="true"] { border-color: var(--red); }
+.ble-readings { margin-top: 28px; }
+.ble-readings-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.ble-readings-head h2 { margin: 0; font-size: 18px; }
+.ble-readings-status, .ble-sensor-updated { color: var(--muted); font-size: 12px; }
+.ble-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.ble-sensor { --state: var(--idle); padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.ble-sensor[data-state="online"] { --state: var(--ok); }
+.ble-sensor[data-state="offline"] { --state: var(--over); }
+.ble-sensor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ble-sensor-head h3 { margin: 0 auto 0 0; font-size: 15px; }
+.ble-sensor-head code { color: var(--muted); font-size: 12px; }
+.ble-sensor-state { display: inline-flex; align-items: center; gap: 6px; color: var(--state); font-size: 12px; font-weight: 650; }
+.ble-sensor-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--state); }
+.ble-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 12px; margin: 18px 0; }
+.ble-metrics dt { margin-bottom: 3px; color: var(--muted); font-size: 11px; }
+.ble-metrics dd { display: flex; align-items: baseline; gap: 4px; margin: 0; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ble-unit { color: var(--muted); font-size: 11px; font-weight: 500; }
+.ble-sensor-updated { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 420px) {
     .fridge { padding: 16px 14px; }
     .gauges { gap: 4px 8px; }
-    .limit-form select { width: 100%; max-width: none; }
     .fan-control { width: 100%; }
     .fan-control .button { margin-left: auto; }
 }

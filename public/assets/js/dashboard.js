@@ -12,7 +12,6 @@
         id: Number(card.dataset.fridge),
         name: card.querySelector('h2').textContent,
         limit: Number(card.dataset.limit),
-        bleMac: card.dataset.bleMac || null,
         reading: null,
         state: 'waiting',
         role: name => card.querySelector('[data-role="' + name + '"]'),
@@ -55,7 +54,6 @@
         const reading = fridge.reading;
         if (!reading) return 'waiting';
         if (secondsSince(reading.recorded_at) > OFFLINE_AFTER_S) return 'offline';
-        if (reading.temperature === null) return 'waiting';
         if (reading.temperature > fridge.limit) return 'over';
         if (reading.temperature > fridge.limit - NEAR_LIMIT) return 'near';
         return 'ok';
@@ -74,33 +72,17 @@
         const state = stateOf(fridge);
 
         if (reading) {
-            const temperature = reading.temperature;
-            const humidity = reading.humidity;
-            fridge.role('temp').textContent = temperature === null ? '--' : temperature.toFixed(1);
-            fridge.role('hum').textContent = humidity === null ? '--' : humidity.toFixed(1);
-            setArc(fridge.role('temp-arc'), temperature === null ? 0 : (temperature - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100);
-            setArc(fridge.role('hum-arc'), humidity === null ? 0 : humidity);
-            fridge.role('temp-gauge').setAttribute('aria-label', temperature === null ? 'Temperature unavailable' : 'Temperature ' + temperature.toFixed(1) + ' °C');
-            fridge.role('hum-gauge').setAttribute('aria-label', humidity === null ? 'Humidity unavailable' : 'Humidity ' + humidity.toFixed(1) + ' %');
-            fridge.role('illuminance').textContent = reading.illuminance === null ? '--' : reading.illuminance.toFixed(1);
-            fridge.role('battery').textContent = reading.battery === null ? '--' : String(reading.battery);
-            window.setLocalizedText(fridge.role('motion'), reading.motion === null
-                ? 'Unknown'
-                : reading.motion ? 'Detected' : 'Clear');
+            fridge.role('temp').textContent = reading.temperature.toFixed(1);
+            fridge.role('hum').textContent = reading.humidity.toFixed(1);
+            setArc(fridge.role('temp-arc'), (reading.temperature - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100);
+            setArc(fridge.role('hum-arc'), reading.humidity);
+            fridge.role('temp-gauge').setAttribute('aria-label', 'Temperature ' + reading.temperature.toFixed(1) + ' °C');
+            fridge.role('hum-gauge').setAttribute('aria-label', 'Humidity ' + reading.humidity.toFixed(1) + ' %');
 
             const age = secondsSince(reading.recorded_at);
             window.setLocalizedText(fridge.role('updated'), age < 60
                 ? 'Last reading {0} s ago'.replace('{0}', age)
                 : 'Last reading at {0}'.replace('{0}', new Date(reading.recorded_at).toLocaleTimeString()));
-        } else {
-            fridge.role('temp').textContent = '--';
-            fridge.role('hum').textContent = '--';
-            fridge.role('illuminance').textContent = '--';
-            fridge.role('battery').textContent = '--';
-            setArc(fridge.role('temp-arc'), 0);
-            setArc(fridge.role('hum-arc'), 0);
-            window.setLocalizedText(fridge.role('motion'), 'Unknown');
-            window.setLocalizedText(fridge.role('updated'), 'No reading yet');
         }
 
         if (state !== fridge.state) {
@@ -196,14 +178,6 @@
                 const fridge = fridges.find(item => item.id === Number(row.id));
                 if (!fridge) continue;
                 fridge.reading = row.reading;
-                if (row.ble_mac !== fridge.bleMac) {
-                    fridge.bleMac = row.ble_mac;
-                    fridge.card.dataset.bleMac = row.ble_mac || '';
-                }
-                const sensorSelect = fridge.card.querySelector('[data-ble-mac-select]');
-                if (document.activeElement !== sensorSelect && sensorSelect.value !== (row.ble_mac || '')) {
-                    sensorSelect.value = row.ble_mac || '';
-                }
                 // Keep the server's limit unless the manager is typing a new one.
                 const input = fridge.card.querySelector('[name="max_temp"]');
                 if (Number(row.max_temp) !== fridge.limit && document.activeElement !== input) {
@@ -212,7 +186,6 @@
                     placeLimitMark(fridge);
                 }
             }
-            updateBleSensorOptions(data.ble_sensors || []);
             renderFan(Boolean(data.fan && data.fan.is_on));
             lastSuccess = Date.now();
             failed = false;
@@ -223,31 +196,6 @@
             render();
             // Pause while the tab is hidden; visibilitychange restarts it.
             if (!document.hidden) timer = setTimeout(refresh, POLL_MS);
-        }
-    }
-
-    function formatMac(mac) {
-        return mac.match(/.{1,2}/g).join(':').toUpperCase();
-    }
-
-    function updateBleSensorOptions(readings) {
-        const selects = [...document.querySelectorAll('[data-ble-mac-select]')];
-        const available = new Map(readings
-            .filter(reading => typeof reading.mac === 'string')
-            .map(reading => [reading.mac, formatMac(reading.mac)]));
-
-        for (const select of selects) {
-            const existing = new Set([...select.options].map(option => option.value));
-            for (const [mac, label] of available) {
-                if (!existing.has(mac)) select.add(new Option(label, mac));
-            }
-        }
-
-        for (const select of selects) {
-            for (const option of select.options) {
-                option.disabled = option.value !== '' && option.value !== select.value
-                    && selects.some(other => other !== select && other.value === option.value);
-            }
         }
     }
 
@@ -273,14 +221,9 @@
     for (const form of document.querySelectorAll('[data-limit-form]')) {
         const fridge = fridges.find(item => item.id === Number(form.elements.fridge_id.value));
         const input = form.elements.max_temp;
-        const sensorSelect = form.elements.ble_mac;
         const submit = form.querySelector('button[type="submit"]');
 
         input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
-        sensorSelect.addEventListener('change', () => {
-            sensorSelect.removeAttribute('aria-invalid');
-            updateBleSensorOptions([]);
-        });
         form.addEventListener('submit', async event => {
             event.preventDefault();
             submit.disabled = true;
@@ -288,18 +231,13 @@
                 const response = await fetch('/thresholds', { method: 'POST', body: new FormData(form) });
                 const data = await response.json();
                 if (!response.ok) {
-                    if (data.errors && data.errors.max_temp) input.setAttribute('aria-invalid', 'true');
-                    if (data.errors && data.errors.ble_mac) sensorSelect.setAttribute('aria-invalid', 'true');
+                    input.setAttribute('aria-invalid', 'true');
                     window.showNotification(Object.values(data.errors || {})[0] || data.message, true);
                     return;
                 }
                 fridge.limit = Number(data.fridge.max_temp);
-                fridge.bleMac = data.fridge.ble_mac;
-                fridge.card.dataset.bleMac = data.fridge.ble_mac || '';
                 input.value = fridge.limit.toFixed(1);
-                sensorSelect.value = data.fridge.ble_mac || '';
                 placeLimitMark(fridge);
-                updateBleSensorOptions([]);
                 render();
                 window.showNotification(data.message);
             } catch {
