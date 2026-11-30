@@ -17,6 +17,7 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
     <title <?= !isset($product) || $title !== $product['name'] ? 'data-i18n' : '' ?>><?= $e($title) ?> · SuperStore</title>
     <script src="/assets/js/theme.js"></script>
     <link rel="stylesheet" href="/assets/css/inventory.css">
+    <?php if (in_array($section, ['sales', 'reports', 'customer-activity'], true)): ?><script src="/assets/js/vendor/chart.umd.min.js" defer></script><?php endif; ?>
     <script src="/assets/js/form-utils.js" defer></script>
     <script src="/assets/js/language.js" defer></script>
     <script src="/assets/js/notifications.js" defer></script>
@@ -46,6 +47,7 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
                 <a href="/customers" class="nav-link <?= $section === 'customers' ? 'current' : '' ?>" <?= $section === 'customers' ? 'aria-current="page"' : '' ?>>
                     <span class="nav-icon" aria-hidden="true">◉</span> <span data-i18n>Customers</span>
                 </a>
+                <a href="/reports" class="nav-link <?= in_array($section, ['reports', 'customer-activity'], true) ? 'current' : '' ?>"><span class="nav-icon" aria-hidden="true">▥</span> <span data-i18n>Reports</span></a>
                 <a href="/reports/sales" class="nav-link <?= $section === 'sales' ? 'current' : '' ?>" <?= $section === 'sales' ? 'aria-current="page"' : '' ?>>
                     <span class="nav-icon" aria-hidden="true">$</span> <span data-i18n>Sales report</span>
                 </a>
@@ -65,8 +67,8 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
                 <a href="/dashboard"><span data-i18n>Monitoring</span></a>
             <?php elseif ($section === 'products' || $section === 'receive'): ?>
                 <a href="/products"><span data-i18n>Inventory</span></a>
-            <?php elseif ($section === 'sales'): ?>
-                <a href="/reports/sales"><span data-i18n>Reports</span></a>
+            <?php elseif (in_array($section, ['sales', 'reports', 'customer-activity'], true)): ?>
+                <a href="/reports"><span data-i18n>Reports</span></a>
             <?php else: ?>
                 <a href="/"><span data-i18n>Store</span></a>
             <?php endif; ?><span aria-hidden="true">/</span><span <?= $section !== 'products' || !isset($product) || $title !== $product['name'] ? 'data-i18n' : '' ?>><?= $e($title) ?></span>

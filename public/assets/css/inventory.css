@@ -810,3 +810,9 @@ input.basket-quantity { width: 5rem; font-variant-numeric: tabular-nums; }
 .profile-glance dd a, .period-top a { color: inherit; }
 .period-top { max-width: 560px; }
 .editor-body .checkbox-line + .hint { margin: 8px 0 0; }
+
+.report-hub { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
+.report-hub-card { display: block; padding: 24px; color: var(--text); }
+.report-hub-card:hover { text-decoration: none; border-color: var(--blue); background: var(--blue-wash); }
+.report-hub-card p { color: var(--muted); line-height: 1.6; }
+.report-hub-card > span { color: var(--blue); font-weight: 600; }

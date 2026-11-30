@@ -108,6 +108,15 @@ $routes = [
     'POST /api/scans'          => [ScanApiController::class, 'store'],
     'GET /api/scans/latest'    => [ScanApiController::class, 'latest'],
 
+    // Shared report entry points. Individual reports own their controllers.
+    'GET /reports' => [App\Controllers\ReportController::class, 'index'],
+    'GET /reports/inventory' => [App\Controllers\ReportController::class, 'pending'],
+    'GET /reports/inventory/export' => [App\Controllers\ReportController::class, 'pending'],
+    'GET /api/reports/inventory' => [App\Controllers\ReportController::class, 'pending'],
+    'POST /api/reports/inventory/thresholds' => [App\Controllers\ReportController::class, 'pending'],
+    'GET /reports/customers' => [App\Controllers\CustomerActivityController::class, 'page'],
+    'GET /reports/customers/export' => [App\Controllers\CustomerActivityController::class, 'export'],
+    'GET /api/reports/customers' => [App\Controllers\CustomerActivityController::class, 'report'],
     // Phase 4: 
     //reports (admin only)
     'GET /api/reports/sales' => [SalesReportController::class, 'sales'],
