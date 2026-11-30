@@ -219,6 +219,9 @@ class CheckoutController
      */
     private function emailReceipt(int $purchaseId): void
     {
+        if (isset($_SESSION['receipt_emailed'][$purchaseId])) {
+            return;
+        }
         try {
             $purchase = SupaClient::rows('GET', 'purchases', [
                 'id' => 'eq.' . $purchaseId,

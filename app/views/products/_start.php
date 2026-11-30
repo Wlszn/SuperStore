@@ -28,29 +28,49 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
 <div class="workspace">
     <aside class="sidebar">
         <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">S</span>SuperStore</a>
-        <nav aria-label="Store" data-i18n-aria-label="Store">
-            <a class="nav-link <?= $section === 'checkout' ? 'current' : '' ?>" href="/checkout" <?= $section === 'checkout' ? 'aria-current="page"' : '' ?>><span data-i18n>Self-checkout</span></a>
-            <?php if (isset($_SESSION['customer_id'])): ?>
-                <a class="nav-link <?= $section === 'account' ? 'current' : '' ?>" href="/account" <?= $section === 'account' ? 'aria-current="page"' : '' ?>><span data-i18n>My account</span></a>
-            <?php endif; ?>
+        <nav class="sidebar-nav" aria-label="Store" data-i18n-aria-label="Store">
+            <div class="nav-group">
+                <p class="nav-label" data-i18n>Shopping</p>
+                <a class="nav-link <?= $section === 'checkout' ? 'current' : '' ?>" href="/checkout" <?= $section === 'checkout' ? 'aria-current="page"' : '' ?>>
+                    <span class="nav-icon" aria-hidden="true">▱</span><span data-i18n>Self-checkout</span>
+                </a>
+                <?php if (isset($_SESSION['customer_id'])): ?>
+                    <a class="nav-link <?= $section === 'account' ? 'current' : '' ?>" href="/account" <?= $section === 'account' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">○</span><span data-i18n>My account</span>
+                    </a>
+                <?php endif; ?>
+            </div>
             <?php if (!empty($_SESSION['is_admin'])): ?>
-                <p class="nav-label"><span data-i18n>Workspace</span></p>
-                <a href="/products" class="nav-link <?= $section === 'products' ? 'current' : '' ?>" <?= $section === 'products' ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-icon" aria-hidden="true">▤</span> <span data-i18n>Products</span>
-                </a>
-                <a href="/products/receive" class="nav-link <?= $section === 'receive' ? 'current' : '' ?>" <?= $section === 'receive' ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-icon" aria-hidden="true">↓</span> <span data-i18n>Receive stock</span>
-                </a>
-                <a href="/dashboard" class="nav-link <?= $section === 'fridges' ? 'current' : '' ?>" <?= $section === 'fridges' ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-icon" aria-hidden="true">❄</span> <span data-i18n>Fridge dashboard</span>
-                </a>
-                <a href="/customers" class="nav-link <?= $section === 'customers' ? 'current' : '' ?>" <?= $section === 'customers' ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-icon" aria-hidden="true">◉</span> <span data-i18n>Customers</span>
-                </a>
-                <a href="/reports" class="nav-link <?= in_array($section, ['reports', 'customer-activity'], true) ? 'current' : '' ?>"><span class="nav-icon" aria-hidden="true">▥</span> <span data-i18n>Reports</span></a>
-                <a href="/reports/sales" class="nav-link <?= $section === 'sales' ? 'current' : '' ?>" <?= $section === 'sales' ? 'aria-current="page"' : '' ?>>
-                    <span class="nav-icon" aria-hidden="true">$</span> <span data-i18n>Sales report</span>
-                </a>
+                <div class="nav-group">
+                    <p class="nav-label" data-i18n>Store management</p>
+                    <a href="/products" class="nav-link <?= $section === 'products' ? 'current' : '' ?>" <?= $section === 'products' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">▤</span><span data-i18n>Products</span>
+                    </a>
+                    <a href="/products/receive" class="nav-link <?= $section === 'receive' ? 'current' : '' ?>" <?= $section === 'receive' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">↓</span><span data-i18n>Receive stock</span>
+                    </a>
+                    <a href="/customers" class="nav-link <?= $section === 'customers' ? 'current' : '' ?>" <?= $section === 'customers' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">◉</span><span data-i18n>Customers</span>
+                    </a>
+                </div>
+                <div class="nav-group">
+                    <p class="nav-label" data-i18n>Reports</p>
+                    <a href="/reports" class="nav-link <?= $section === 'reports' ? 'current' : '' ?>" <?= $section === 'reports' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">▥</span><span data-i18n>All reports</span>
+                    </a>
+                    <a href="/reports/sales" class="nav-link <?= $section === 'sales' ? 'current' : '' ?>" <?= $section === 'sales' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">$</span><span data-i18n>Sales report</span>
+                    </a>
+                    <a href="/reports/customers" class="nav-link <?= $section === 'customer-activity' ? 'current' : '' ?>" <?= $section === 'customer-activity' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">↗</span><span data-i18n>Customer activity</span>
+                    </a>
+                </div>
+                <div class="nav-group">
+                    <p class="nav-label" data-i18n>Monitoring</p>
+                    <a href="/dashboard" class="nav-link <?= $section === 'fridges' ? 'current' : '' ?>" <?= $section === 'fridges' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">❄</span><span data-i18n>Fridge dashboard</span>
+                    </a>
+                </div>
             <?php endif; ?>
         </nav>
         <?php if (isset($_SESSION['customer_id'])): ?>
