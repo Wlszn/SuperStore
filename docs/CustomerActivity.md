@@ -2,13 +2,13 @@
 
 Apply `config/customer_activity.sql` in the Supabase SQL editor after the base schema. The function is restricted to the server service role; the controller requires an administrator. No customer names, emails or IDs are exposed.
 
-Open `/reports` → Customer activity. `/reports/customers` supports `mode=range&from=YYYY-MM-DD&to=YYYY-MM-DD` or `mode=day&day=YYYY-MM-DD`. The default is 30 inclusive days in America/Toronto. Periods are limited to 366 days. `/api/reports/customers` returns the same report as JSON; `/reports/customers/export` exports date, purchases, distinct member customers and guest purchases per day. CSV uses the applied page filters, not unsubmitted form changes.
+Open `/reports` → Customer activity. `/reports/customers` supports `mode=range&from=YYYY-MM-DD&to=YYYY-MM-DD` or `mode=day&day=YYYY-MM-DD`. The default is 30 inclusive days in America/Toronto. Periods are limited to 366 days. `/api/reports/customers` returns the same report as JSON; `/reports/customers/export` exports date, purchases, distinct member customers and guest purchases per day. CSV uses the applied page filters. Changing the active dates shows a notice and disables export until Show report applies them. Downloads show progress, prevent duplicate clicks, and report expired access or failed requests in the top-right notification. Database failures preserve the selected dates in a retry link.
 
 A customer is a distinct non-null `customer_id` in purchases. New means their first-ever purchase is inside the selected period; returning means they purchased before it. Guests (including purchases whose account was deleted) are separate purchases, never guessed to be distinct people. Crowding means checkout count, not physical occupancy. All dates, including zeros and all ties, are included. Daily customer counts must not be summed to obtain the period's distinct count.
 
 ## Verification
 
-Run `php -n tests/customer-activity.php`. For a disposable PostgreSQL runtime, run `npm install --prefix state/phase4-tools --no-audit --no-fund @electric-sql/pglite`, then `node tests/customer-activity-sql.mjs`. Tests cover repeated members, lifetime history, guests, both date endpoints, DST, zero days, ties, authorization, bad inputs and safe database failures.
+Run `php -n tests/customer-activity.php`. For a disposable PostgreSQL runtime, run `npm install --prefix state/phase4-tools --no-audit --no-fund @electric-sql/pglite`, then `node tests/customer-activity-sql.mjs`. Run `node tests/customer-activity-ui.mjs` for export and filter interactions. Tests cover repeated members, lifetime history, guests, both date endpoints, DST, zero days, ties, authorization, bad inputs and safe database failures.
 
 For live verification after applying the migration, compare the JSON totals to these queries in Supabase (replace the sample dates). This live comparison remains a deployment check.
 
@@ -22,3 +22,12 @@ SELECT customer_activity_report('2026-11-02', '2026-11-04');
 ```
 
 `config/reports_demo.sql` is an optional, rollback-by-default fixture for a disposable database. Do not run it against real store records. The repository does not automatically insert demo purchases.
+
+## Iulia’s scope and handoff
+
+- #42: model/controller and restricted aggregate SQL; distinct members, guest purchases and total purchases.
+- #43: lifetime first-purchase classification; new + returning = total; definitions, specification table and chart.
+- #44: every day including zeros; all tied busiest/quietest dates; highlighted daily bar chart.
+- #45: shared admin layout, day/range filters, five summary cards, both charts, daily table and CSV; notifications and recoverable errors.
+
+The implementations and isolated tests are present. Remaining acceptance evidence is the live Supabase migration/count comparison for a day and a range, followed by review and merge. Sam’s forthcoming interface still needs to be compared against this list when received. BLE work is separate from these four customer-report issues.

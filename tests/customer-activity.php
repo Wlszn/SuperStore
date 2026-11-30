@@ -25,6 +25,7 @@ namespace {
         ['date'=>'2026-11-03','purchases'=>0,'customers'=>0,'guest_purchases'=>0],
         ['date'=>'2026-11-04','purchases'=>4,'customers'=>2,'guest_purchases'=>1],
     ]]];
+    $fixture = $GLOBALS['rpcResult'];
     $model = new \App\Models\CustomerActivityModel();
     $r=$model->activity($from,$to);
     check($r['busiest'][0]['date']==='2026-11-04','Busiest'); check($r['quietest'][0]['date']==='2026-11-03','Zero quiet day');
@@ -38,5 +39,17 @@ namespace {
     $_GET=['from'=>'2026-11-02','to'=>'2026-11-04'];
     $GLOBALS['rpcResult']=[503,['message'=>'private database diagnostic']];
     ob_start(); $controller->report(); $body=ob_get_clean(); check(http_response_code()===503,'Outage status'); check(!str_contains($body,'private database'),'Private diagnostics hidden');
-    echo "PASS: PHP filters, defaults, member/guest access, zero-day ties, safe failure responses\n";
+    ob_start(); $controller->page(); $html=ob_get_clean();
+    check(str_contains($html,'Your selected dates are saved.'),'Outage keeps filters and explains retry');
+    check(str_contains($html,'from=2026-11-02&amp;to=2026-11-04'),'Retry preserves selected period');
+    check(!str_contains($html,'Check the dates above'),'Outage does not blame date input');
+    $GLOBALS['rpcResult']=$fixture; http_response_code(200);
+    ob_start(); $controller->export(); $csv=ob_get_clean();
+    $lines=explode("\n",trim($csv));
+    check(count($lines)===4,'CSV one row per day plus header');
+    check(str_getcsv($lines[2], ',', '"', '')===['2026-11-03','0','0','0'],'CSV includes zero day');
+    $_GET=['from'=>'2026-11-04','to'=>'2026-11-02'];
+    ob_start(); $controller->page(); $html=ob_get_clean();
+    check(http_response_code()===422 && str_contains($html,'Check the dates above'),'Filter error has date guidance');
+    echo "PASS: PHP filters, defaults, member/guest access, zero-day ties, safe failure responses, retry and CSV\n";
 }

@@ -8,8 +8,9 @@ $period = $report === null ? '' : ($from == $to ? $from->format('M j, Y') : $fro
 <header class="page-heading"><div><h1 data-i18n>Customer activity</h1><p data-i18n>Understand who shops with you and when your store is busiest.</p></div>
 <?php if ($report !== null): ?><a class="button" id="activity-export" href="/reports/customers/export?<?= $e(http_build_query($filters)) ?>" data-i18n>Export CSV</a><?php endif; ?></header>
 <?php $filterAction = '/reports/customers'; require __DIR__ . '/_date-filter.php'; ?>
+<p class="activity-filter-note" id="activity-filter-note" role="status" hidden data-i18n>Filters changed. Select Show report to update the report and CSV.</p>
 <?php if ($error !== null): ?>
-<section class="panel activity-panel activity-error" role="alert" id="activity-error"><h2 data-i18n>Unable to show this report</h2><p data-i18n><?= $e($error) ?></p><p data-i18n>Check the dates above and try again.</p><a class="button" href="/reports/customers" data-i18n>Reset filters</a></section>
+<section class="panel activity-panel activity-error" role="alert" id="activity-error"><h2 data-i18n>Unable to show this report</h2><p data-i18n><?= $e($error) ?></p><?php if ($filterError): ?><p data-i18n>Check the dates above and try again.</p><a class="button" href="/reports/customers" data-i18n>Reset filters</a><?php else: ?><p data-i18n>Your selected dates are saved. Retry when the connection is available.</p><a class="button primary" href="/reports/customers?<?= $e(http_build_query($filters)) ?>" data-i18n>Try again</a><?php endif; ?></section>
 <?php else: ?>
 <p class="subtext activity-period"><?= $e($period) ?> <span data-i18n>· Montréal time</span></p>
 <dl class="stats activity-stats"><?php foreach (['customers' => 'Customers', 'new_customers' => 'New customers', 'returning_customers' => 'Returning customers', 'guest_purchases' => 'Guest purchases', 'purchases' => 'Total purchases'] as $key => $label): ?><div><dt data-i18n><?= $label ?></dt><dd><?= number_format($report[$key]) ?></dd></div><?php endforeach; ?></dl>

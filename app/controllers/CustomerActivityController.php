@@ -43,11 +43,13 @@ class CustomerActivityController extends ReportController
         }
         $report = null;
         $error = null;
+        $filterError = false;
         try {
             [$filters, $from, $to] = ReportPeriod::read($_GET);
             $report = (new CustomerActivityModel())->activity($from, $to);
         } catch (InvalidArgumentException $e) {
             http_response_code(422);
+            $filterError = true;
             $error = $e->getMessage();
         } catch (RuntimeException $e) {
             error_log('Customer activity page: ' . $e->getMessage());

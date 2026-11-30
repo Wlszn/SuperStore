@@ -755,4 +755,9 @@
     "Revenue, best sellers and sales over time.": "Revenus, meilleures ventes et évolution des ventes.",
     "New and returning customers, purchases and busy days.": "Nouveaux clients, clients fidèles, achats et jours achalandés.",
     "Open report →": "Ouvrir le rapport →",
+    "Filters changed. Select Show report to update the report and CSV.": "Filtres modifiés. Sélectionnez Afficher le rapport pour actualiser le rapport et le CSV.",
+    "Preparing CSV…": "Préparation du CSV…",
+    "Your selected dates are saved. Retry when the connection is available.": "Les dates sélectionnées sont conservées. Réessayez lorsque la connexion est disponible.",
+    "Try again": "Réessayer",
+    "Please sign in with an administrator account to export this report.": "Connectez-vous avec un compte administrateur pour exporter ce rapport.",
 });
