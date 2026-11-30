@@ -100,5 +100,15 @@ $arc = 'M 30.72 140 A 80 80 0 1 1 169.28 140';
     <p class="empty" data-i18n>No fridges yet. Add them in the fridge table (see config/db.sql).</p>
 <?php endif; ?>
 
+<section class="ble-readings" aria-labelledby="ble-heading">
+    <header class="ble-readings-head">
+        <h2 id="ble-heading" data-i18n>BLE sensor readings</h2>
+        <span class="ble-readings-status" id="ble-status" role="status" data-i18n>Loading BLE readings...</span>
+    </header>
+    <div class="ble-grid" id="ble-sensors"></div>
+    <p class="empty" id="ble-empty" data-i18n>No BLE readings yet.</p>
+</section>
+
 <script src="/assets/js/dashboard.js" defer></script>
+<script src="/assets/js/ble-dashboard.js" defer></script>
 <?php require __DIR__ . '/products/_end.php'; ?>

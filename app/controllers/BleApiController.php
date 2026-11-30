@@ -102,4 +102,17 @@ class BleApiController
             jsonResponse(500, ['status' => 'error', 'message' => 'Could not load the latest reading.']);
         }
     }
+
+    /** GET /api/ble-readings/sensors: newest reading for each sensor. */
+    public function sensors(): void
+    {
+        try {
+            jsonResponse(200, [
+                'status'   => 'success',
+                'readings' => $this->readings->latestBySensor(),
+            ]);
+        } catch (RuntimeException $e) {
+            jsonResponse(500, ['status' => 'error', 'message' => 'Could not load the sensor readings.']);
+        }
+    }
 }

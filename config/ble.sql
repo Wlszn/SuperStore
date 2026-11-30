@@ -13,3 +13,11 @@ CREATE TABLE IF NOT EXISTS ble_readings (
 CREATE INDEX IF NOT EXISTS idx_ble_readings_mac_time ON ble_readings (mac, recorded_at DESC);
 
 ALTER TABLE ble_readings ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE VIEW ble_latest_readings WITH (security_invoker = true) AS
+SELECT DISTINCT ON (mac)
+  id, mac, temperature, humidity, illuminance, motion, battery, recorded_at
+FROM ble_readings
+ORDER BY mac, recorded_at DESC, id DESC;
+
+GRANT SELECT ON ble_latest_readings TO service_role;
