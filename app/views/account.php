@@ -33,7 +33,10 @@ require __DIR__ . '/products/_start.php';
     // ?edit=details or ?edit=password opens that form in place of the summary (works without JavaScript).
     $edit = $_GET['edit'] ?? '';
     $words = array_values(array_filter(preg_split('/\s+/', trim((string) ($customer['name'] ?? ''))) ?: []));
-    $initials = mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), array_slice($words, 0, 2))));
+    $initials = '';
+    foreach (array_slice($words, 0, 2) as $word) {
+        $initials .= mb_strtoupper(mb_substr($word, 0, 1));
+    }
     $since = !empty($customer['created_at']) ? (new DateTimeImmutable((string) $customer['created_at']))->format('M Y') : null;
     $fields = [
         'name' => 'Full name',
