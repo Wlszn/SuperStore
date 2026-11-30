@@ -1,21 +1,25 @@
 """Chafon CF600 RFID reader -> SuperStore. Setup and usage: docs/RFID.md.
 
-    python3 scripts/RFID_Scanner.py --port /dev/ttyACM0      (Raspberry Pi)
+    python3 scripts/RFID_Scanner.py                           (Raspberry Pi: finds the reader)
     python scripts/RFID_Scanner.py --port COM6                (Windows)
 
-The reader must be set to CDC_COM once (docs/RFID.md). Every tag it reads is sent to
-POST /api/scans, where the self-checkout and Receive stock pages pick it up.
+The Pi may see the reader as a serial port (/dev/ttyACM0) or as a USB HID device
+(/dev/hidrawN): both carry the same CF600 frames, and both work. Every tag it reads is
+sent to POST /api/scans, where the self-checkout and Receive stock pages pick it up.
 """
 import argparse
+import glob
 import json
+import os
 import sys
 import time
 import urllib.request
 
 import serial
 
-PORT = "/dev/ttyACM0"  # the reader's virtual COM port (COM6 or similar on Windows)
+PORT = "auto"  # /dev/ttyACM0 if it exists, otherwise the reader's HID device; COM6 or similar on Windows
 BAUD = 115200  # CF600 serial baud rate
+HID_ID = "0483:5750"  # USB vendor:product of the CF600 (lsusb)
 
 # Chafon CF600 commands (frame: CF | addr FF | command | length | data | CRC-16, high byte first).
 # Start reading: command 0x0001 with count 0 and parameter 0 = keep reading until told to stop.
@@ -52,7 +56,8 @@ def parse_epcs(buf):
 
         data = buf[i + 5:i + 5 + length]
 
-        if length >= 6 and data[0] == 0x00:
+        # Only tag frames (command 00 01, status 00); other replies, like the start command's, are skipped.
+        if buf[i + 2:i + 4] == b"\x00\x01" and length >= 6 and data[0] == 0x00:
             epc_len = data[5]
             epc = data[6:6 + epc_len]
 
@@ -60,6 +65,68 @@ def parse_epcs(buf):
                 epcs.append(epc.hex().upper())
 
         i = end
+
+
+class SerialReader(serial.Serial):
+    """The reader as a serial port (CDC_COM): /dev/ttyACM0 on the Pi, COM6 on Windows."""
+
+    def read_available(self):
+        return self.read(self.in_waiting)
+
+
+class HidReader:
+    """The reader as a USB HID device (/dev/hidrawN on Linux): no driver or SDK needed.
+    Each 64-byte report carries one CF600 frame, padded with zeros."""
+
+    REPORT_SIZE = 64
+
+    def __init__(self, path):
+        self.fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+
+    def write(self, frame):
+        # The first byte is the report number: 0, because the reader does not number its reports.
+        os.write(self.fd, b"\x00" + frame.ljust(self.REPORT_SIZE, b"\x00"))
+
+    def read_available(self):
+        data = b""
+        while True:
+            try:
+                report = os.read(self.fd, self.REPORT_SIZE)
+            except BlockingIOError:  # nothing more waiting
+                return data
+            if not report:
+                return data
+            data += report
+
+    def reset_input_buffer(self):
+        self.read_available()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        os.close(self.fd)
+
+
+def find_hid_reader():
+    """/dev/hidrawN of the CF600's data interface (USB interface 0; interface 1 is a keyboard), or None."""
+    for path in sorted(glob.glob("/sys/class/hidraw/hidraw*")):
+        device = os.path.realpath(os.path.join(path, "device"))
+        if HID_ID in device and device.split("/")[-2].endswith(":1.0"):
+            return "/dev/" + os.path.basename(path)
+    return None
+
+
+def open_reader(port):
+    """Opens the reader on PORT; "auto" tries /dev/ttyACM0, then the HID device."""
+    if port == "auto":
+        port = "/dev/ttyACM0" if os.path.exists("/dev/ttyACM0") else find_hid_reader()
+        if port is None:
+            raise OSError("no CF600 found. Plug it in, or pass --port (COM6 or similar on Windows)")
+    print(f"Using the reader on {port}.", flush=True)
+    if "hidraw" in port:
+        return HidReader(port)
+    return SerialReader(port, BAUD, timeout=0.5)
 
 
 def publish(url, tags):
@@ -77,12 +144,12 @@ def publish(url, tags):
 
 def main():
     parser = argparse.ArgumentParser(description="CF600 serial bridge for SuperStore")
-    parser.add_argument("--port", default=PORT, help="Reader port, for example /dev/ttyACM0 or COM6")
+    parser.add_argument("--port", default=PORT, help="auto (default), /dev/ttyACM0, /dev/hidraw3 or COM6")
     parser.add_argument("--url", default="http://127.0.0.1:8000", help="SuperStore base URL")
     args = parser.parse_args()
 
-    with serial.Serial(args.port, BAUD, timeout=0.5) as reader:
-        print(f"Reader connected to {args.port}. Sending scans to {args.url}.", flush=True)
+    with open_reader(args.port) as reader:
+        print(f"Reader connected. Sending scans to {args.url}.", flush=True)
         # The reader waits for commands (answer mode): start it once and it streams one frame per tag read.
         reader.reset_input_buffer()
         reader.write(START_READING)
@@ -91,7 +158,7 @@ def main():
         try:
             while True:
                 time.sleep(0.5)
-                received = reader.read(reader.in_waiting)
+                received = reader.read_available()
                 if received:
                     last_data = time.monotonic()
                 elif time.monotonic() - last_data > RESTART_AFTER:
@@ -117,6 +184,10 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         print("Reader stopped.")
+    except PermissionError as error:
+        print(f"Could not open the RFID reader: {error}. See docs/RFID.md: the udev rule "
+              "(HID) or the dialout group (serial) gives your user access.", file=sys.stderr)
+        sys.exit(1)
     except OSError as error:
         print(f"Could not open or read the RFID reader: {error}", file=sys.stderr)
         sys.exit(1)

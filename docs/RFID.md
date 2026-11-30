@@ -1,6 +1,8 @@
 # CF600 reader
 
-The Chafon CF600 is a USB desk reader. `scripts/RFID_Scanner.py` talks to it through its virtual COM port and sends every tag it reads to SuperStore (`POST /api/scans`). The self-checkout and Receive stock pages pick the tags up from there. No SDK is needed on the Pi or on the PC that runs the script.
+The Chafon CF600 is a USB desk reader. `scripts/RFID_Scanner.py` talks to it directly and sends every tag it reads to SuperStore (`POST /api/scans`). The self-checkout and Receive stock pages pick the tags up from there. No SDK is needed on the Pi or on the PC that runs the script.
+
+Depending on the computer, the reader appears either as a serial port (`COM6` on Windows, `/dev/ttyACM0`) or as a USB HID device (`/dev/hidrawN`; our Raspberry Pi sees it this way, `CFUSB_HID` in `dmesg`). Both carry the same CF600 frames; over HID each one travels in a 64-byte report padded with zeros. The script handles both: on the Pi it finds the reader by itself.
 
 ## One-time reader setup (Windows)
 
@@ -17,16 +19,21 @@ To change the settings again, connect to the reader through its COM port in `UHF
 
 Start SuperStore first (`php -S 0.0.0.0:8000 -t public`), close `UHF_Desk.exe` (only one program can use the port), then run from the project folder.
 
-On the Raspberry Pi (`python3-serial` is in the README install command):
+On the Raspberry Pi (`python3-serial` is in the README install command), the script finds the reader by itself:
 
-    python3 scripts/RFID_Scanner.py --port /dev/ttyACM0
+    python3 scripts/RFID_Scanner.py
+
+When the Pi sees the reader as a HID device, only root can open it at first. Give your user access once with a udev rule, then unplug and replug the reader:
+
+    echo 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5750", MODE="0666"' | sudo tee /etc/udev/rules.d/99-cf600.rules
+    sudo udevadm control --reload-rules && sudo udevadm trigger
 
 On Windows:
 
     pip install pyserial
     python scripts/RFID_Scanner.py --port COM6
 
-Use the port shown in Device Manager (Windows) or by `ls /dev/ttyACM*` (Pi). `--url` sets the SuperStore address and defaults to `http://127.0.0.1:8000`. With tags on the reader the script prints `Sent 4 tag(s) to SuperStore.` about twice a second. If the Pi answers "Permission denied", run `sudo usermod -aG dialout $USER`, then log out and back in. Stop the script with Ctrl+C.
+On Windows, use the port shown in Device Manager; on the Pi, `--port /dev/ttyACM0` or `--port /dev/hidraw3` picks one by hand. `--url` sets the SuperStore address and defaults to `http://127.0.0.1:8000`. With tags on the reader the script prints `Sent 4 tag(s) to SuperStore.` about twice a second. If the Pi answers "Permission denied", run `sudo usermod -aG dialout $USER`, then log out and back in. Stop the script with Ctrl+C.
 
 ## How it works
 
@@ -44,4 +51,4 @@ The application links each existing EPC to an item. It does not rewrite RFID tag
 
 ## Verified
 
-On Windows (COM6), four tags on the reader were read at once and appeared together on the self-checkout. The Raspberry Pi (`/dev/ttyACM0`) still has to be tested with the reader in CDC_COM mode.
+On Windows (COM6), four tags on the reader were read at once and appeared together on the self-checkout. On the Raspberry Pi the reader shows up as a HID device (`/dev/hidraw3`), and it answers the CF600 commands sent in 64-byte reports; reading tags this way still has to be confirmed on the self-checkout.

@@ -8,14 +8,14 @@
 # monitor.py switches the fan off as it stops.
 #
 # Defaults, which you can change for one run, e.g. RFID_PORT=/dev/ttyACM1 bash scripts/start-demo.sh
-#     RFID_PORT=/dev/ttyACM0             the RFID reader (ls /dev/ttyACM* lists the ports)
+#     RFID_PORT=auto                     the RFID reader: auto finds it (serial or HID), or e.g. /dev/ttyACM0
 #     PARETO_DIR=~/pareto-anywhere       where Pareto Anywhere is installed
 #     BARNOWL_DIR=~/barnowl-hci          where barnowl-hci is installed
 set -u
 set -m                     # each program gets its own process group, so Ctrl+C only reaches this script
 cd "$(dirname "$0")/.."    # the project folder, wherever the script is started from
 
-RFID_PORT="${RFID_PORT:-/dev/ttyACM0}"
+RFID_PORT="${RFID_PORT:-auto}"
 PARETO_DIR="${PARETO_DIR:-$HOME/pareto-anywhere}"
 BARNOWL_DIR="${BARNOWL_DIR:-$HOME/barnowl-hci}"
 
@@ -80,8 +80,8 @@ done
 start monitor python3 -u scripts/monitor.py
 
 # 4. RFID reader for the self-checkout and Receive stock pages.
-if [ -e "$RFID_PORT" ]; then
-    start rfid python3 -u scripts/RFID_Scanner.py --port "$RFID_PORT"
+if [ "$RFID_PORT" = auto ] || [ -e "$RFID_PORT" ]; then
+    start rfid python3 -u scripts/RFID_Scanner.py --port "$RFID_PORT"    # it says so in its log if no reader is found
 else
     skip rfid "no reader at $RFID_PORT: plug it in, or set RFID_PORT"
 fi
