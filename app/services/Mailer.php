@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 /**
- * Sends email through Brevo's transactional email API (free plan: 300 emails a day).
+ * Sends every email of the site through Brevo's transactional email API (free plan:
+ * 300 emails a day): receipts, password resets and fridge alerts.
  * One HTTPS request per email, so no library is needed.
  *
  * .env:
@@ -26,19 +27,24 @@ final class Mailer
     /**
      * Sends one HTML email. Returns false (and logs why) instead of throwing, so a mail
      * problem never breaks the page that triggered it (a checkout, a reset request...).
+     * $replyTo: where a reply goes instead of the sender (fridge alerts: the inbox monitor.py reads).
      */
-    public static function send(string $toEmail, string $toName, string $subject, string $html): bool
+    public static function send(string $toEmail, string $toName, string $subject, string $html, ?string $replyTo = null): bool
     {
         if (!self::configured()) {
             error_log('Email not sent: BREVO_API_KEY or MAIL_FROM_EMAIL is missing in .env.');
             return false;
         }
-        $body = json_encode([
+        $message = [
             'sender' => ['email' => $_ENV['MAIL_FROM_EMAIL'], 'name' => $_ENV['MAIL_FROM_NAME'] ?? 'SuperStore'],
             'to' => [['email' => $toEmail, 'name' => $toName !== '' ? $toName : $toEmail]],
             'subject' => $subject,
             'htmlContent' => $html,
-        ]);
+        ];
+        if ($replyTo !== null && $replyTo !== '') {
+            $message['replyTo'] = ['email' => $replyTo];
+        }
+        $body = json_encode($message);
         $curl = curl_init($_ENV['BREVO_API_URL'] ?? self::API_URL);   // BREVO_API_URL: only to test without Brevo
         curl_setopt_array($curl, [
             CURLOPT_POST => true,
@@ -50,8 +56,7 @@ final class Mailer
         ]);
         $response = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($curl);
-        curl_close($curl);
+        $error = curl_error($curl);   // no curl_close(): it does nothing since PHP 8.0 and is deprecated in 8.5
 
         if ($response === false || $status < 200 || $status >= 300) {
             error_log(sprintf('Email to %s not sent (HTTP %d): %s', $toEmail, $status, $error !== '' ? $error : (string) $response));

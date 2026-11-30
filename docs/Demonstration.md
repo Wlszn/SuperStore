@@ -31,7 +31,7 @@ Without the reader, simulate one batch from PowerShell:
 
     Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/scans -ContentType 'application/json' -Body '{"epcs":["E28011700000020A1B2C3D03","E28011700000020A1B2C3D04","E28011700000020A1B2C3D01"]}'
 
-## Email setup (receipts and password resets)
+## Email setup (receipts, password resets and fridge alerts)
 
 Emails go through Brevo's API (free plan: 300 emails a day, no credit card).
 
@@ -44,6 +44,10 @@ Emails go through Brevo's API (free plan: 300 emails a day, no credit card).
 When a member pays, the receipt is emailed right away with a short thank-you message, and the receipt page shows where it was sent. Guests have no email address, so they get none. receipt_emails records each receipt email as sent or failed. If Brevo cannot be reached, the payment still completes; only the email is missing.
 
 Password resets: "Forgot your password?" on the sign-in page, or "Send password reset email" on an admin's Edit customer page. The link works once and expires after one hour.
+
+Fridge alerts: when a reading is over its fridge's threshold, the website emails ALERT_TO through Brevo (at most once per fridge every 2 minutes; each alert is a row of `alerts`). Replies go to GMAIL_USER, and monitor.py turns the fan on when a reply starts with YES (or OUI). To test without an ESP32, run monitor.py and send a warm reading:
+
+    mosquitto_pub -h localhost -t Frig1 -m '{"temp": 30, "hum": 50}'
 
 ## Remaining verification
 

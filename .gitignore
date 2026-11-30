@@ -7,3 +7,6 @@
 
 # Python bytecode
 __pycache__/
+
+# Output of scripts/start-demo.sh
+logs/

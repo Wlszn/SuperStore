@@ -3,23 +3,30 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Models\Alert;
 use App\Models\FanState;
 use App\Models\Fridge;
 use App\Models\Reading;
+use App\Services\Mailer;
 use InvalidArgumentException;
 use RuntimeException;
 
 class ReadingApiController
 {
+    /** At most one alert email per fridge in this many minutes. */
+    private const ALERT_COOLDOWN_MINUTES = 2;
+
     private Fridge $fridges;
     private Reading $readings;
     private FanState $fan;
+    private Alert $alerts;
 
     public function __construct()
     {
         $this->fridges = new Fridge();
         $this->readings = new Reading();
         $this->fan = new FanState();
+        $this->alerts = new Alert();
     }
 
     /** POST /api/readings with a JSON body: {"fridge": "Frig1", "temp": 4.0, "hum": 55.0} */
@@ -72,12 +79,46 @@ class ReadingApiController
             return;
         }
 
+        $overThreshold = $reading['temperature'] > $fridge['max_temp'];
+
         jsonResponse(201, [
             'status' => 'success',
             'reading' => $reading,
             'max_temp' => $fridge['max_temp'],
-            'over_threshold' => $reading['temperature'] > $fridge['max_temp'],
+            'over_threshold' => $overThreshold,
+            // true = alert email sent, false = it failed, null = none was due (or email is not set up)
+            'alert_emailed' => $overThreshold ? $this->emailAlert($fridge, $reading) : null,
         ]);
+    }
+
+    /**
+     * Emails the "too warm" alert through Brevo, at most once per fridge every
+     * ALERT_COOLDOWN_MINUTES (each alert is a row of `alerts`). A YES reply goes to
+     * GMAIL_USER, whose inbox monitor.py reads to turn the fan on.
+     */
+    private function emailAlert(array $fridge, array $reading): ?bool
+    {
+        $to = ($_ENV['ALERT_TO'] ?? '') ?: (($_ENV['GMAIL_USER'] ?? '') ?: ($_ENV['MAIL_FROM_EMAIL'] ?? ''));
+        if (!Mailer::configured() || $to === '') {
+            return null;
+        }
+        try {
+            if ($this->alerts->recentFor($fridge['id'], self::ALERT_COOLDOWN_MINUTES) !== null) {
+                return null;
+            }
+            // Saved before sending, so a failing email is not retried on every reading.
+            $this->alerts->create($fridge['id'], $reading['temperature']);
+        } catch (RuntimeException $e) {
+            return false;
+        }
+
+        return Mailer::send(
+            $to,
+            '',
+            $fridge['name'] . ' is too warm / ' . $fridge['name'] . ' est trop chaud',
+            Mailer::render('fridge-alert', ['fridge' => $fridge, 'reading' => $reading]),
+            $_ENV['GMAIL_USER'] ?? null
+        );
     }
 
     /**

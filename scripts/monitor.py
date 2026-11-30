@@ -8,28 +8,27 @@ Leave it running. Press Ctrl+C to stop it (the fan is switched off).
 1. Readings: each ESP32 publishes {"temp": 4.0, "hum": 55.0} to its own topic (Frig1, Frig2).
    Every message is forwarded to POST /api/readings, which stores it and says whether the
    temperature is over that fridge's threshold.
-2. Alerts: when it is, an email is sent (at most one per fridge every COOLDOWN seconds).
-   Every CHECK_EVERY seconds the inbox of GMAIL_USER is checked for an unread reply from
-   ALERT_TO to such an email: a reply that starts with "yes" turns the fan on (POST /api/fan).
+2. Alerts: when it is, the website emails the alert itself through Brevo (at most one per
+   fridge every 2 minutes), with GMAIL_USER as the reply address. Every CHECK_EVERY seconds
+   the inbox of GMAIL_USER is checked for an unread reply from ALERT_TO to such an email:
+   a reply that starts with "yes" (or "oui") turns the fan on (POST /api/fan).
 3. Fan: every FAN_EVERY seconds GET /api/fan says whether the fan should be on (the YES reply
    or the dashboard switch set it), and the GPIO pins of the motor driver are set to match.
    On a Pi 5 the pins go back to off when the script that set them ends, which is why this
    runs here, in the script that never stops. On a PC (no GPIO) the fan part is skipped.
 
-Gmail settings are read from the .env file in the project root:
-    GMAIL_USER=the sending Gmail address
+Gmail settings (only used to read the YES replies) are read from the .env file in the project root:
+    GMAIL_USER=the Gmail address the replies go to
     GMAIL_APP_PASSWORD=its 16-character app password
-    ALERT_TO=the address that receives the alert (defaults to GMAIL_USER)
+    ALERT_TO=the address that receives the alert and replies (defaults to GMAIL_USER)
 """
 import email
 import imaplib
 import json
 import os
-import smtplib
 import time
 import urllib.request
 from email import policy
-from email.mime.text import MIMEText
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -44,11 +43,8 @@ TOPICS = ["Frig1", "Frig2"]
 GMAIL_USER = os.getenv("GMAIL_USER")
 GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD")
 ALERT_TO = os.getenv("ALERT_TO") or GMAIL_USER
-COOLDOWN = 120            # seconds between two alert emails for the same fridge
 CHECK_EVERY = 15          # seconds between two checks of the inbox for a YES reply
 FAN_EVERY = 1             # seconds between two checks of the fan state
-
-last_alert = {}           # topic -> time the last alert email was attempted
 
 # Motor driver on BCM pins 22 (enable), 27 (input 1) and 17 (input 2).
 try:
@@ -105,26 +101,15 @@ def on_message(client, userdata, msg):
         return
 
     print(f"{msg.topic}: {data['temp']} C, {data['hum']} %, over threshold: {result.get('over_threshold')}")
-
-    if (result.get("over_threshold") and GMAIL_USER and GMAIL_APP_PASSWORD
-            and time.time() - last_alert.get(msg.topic, 0) > COOLDOWN):
-        last_alert[msg.topic] = time.time()   # set first, so a failure is not retried on every reading
-        mail = MIMEText(f"The current temperature is {data['temp']} °C. Would you like to turn on the fan?")
-        mail["Subject"] = f"{msg.topic} is too warm"
-        mail["From"] = GMAIL_USER
-        mail["To"] = ALERT_TO
-        try:
-            with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
-                server.starttls()
-                server.login(GMAIL_USER, GMAIL_APP_PASSWORD)
-                server.send_message(mail)
-            print(f"{msg.topic}: alert email sent to {ALERT_TO}")
-        except OSError as error:
-            print(f"{msg.topic}: could not send the alert email ({error})")
+    # The website sends the alert email (Brevo); this only reports what happened.
+    if result.get("alert_emailed") is True:
+        print(f"{msg.topic}: the website emailed the alert")
+    elif result.get("alert_emailed") is False:
+        print(f"{msg.topic}: the website could not email the alert (check BREVO_API_KEY and MAIL_FROM_EMAIL in .env)")
 
 
 def check_inbox():
-    """Turns the fan on when an unread reply to an alert email starts with "yes"."""
+    """Turns the fan on when an unread reply to an alert email starts with "yes" (or "oui")."""
     try:
         inbox = imaplib.IMAP4_SSL("imap.gmail.com")
         inbox.login(GMAIL_USER, GMAIL_APP_PASSWORD)
@@ -135,7 +120,7 @@ def check_inbox():
             reply = email.message_from_bytes(data[0][1], policy=policy.default)
             part = reply.get_body(preferencelist=("plain",))
             text = part.get_content().strip().lower() if part else ""
-            if text.startswith("yes"):
+            if text.startswith(("yes", "oui")):
                 request = urllib.request.Request(
                     API_URL + "/api/fan", json.dumps({"on": True}).encode(),
                     {"Content-Type": "application/json"},
@@ -143,14 +128,14 @@ def check_inbox():
                 urllib.request.urlopen(request, timeout=10).close()
                 print("Received YES: the fan is turned on")
             else:
-                print(f"Reply ignored (it does not start with yes): {text[:40]!r}")
+                print(f"Reply ignored (it does not start with yes or oui): {text[:40]!r}")
         inbox.logout()
     except (OSError, imaplib.IMAP4.error) as error:
         print(f"Could not check the inbox ({error})")
 
 
 if not GMAIL_USER or not GMAIL_APP_PASSWORD:
-    print("GMAIL_USER / GMAIL_APP_PASSWORD are missing in .env: alert emails are disabled.")
+    print("GMAIL_USER / GMAIL_APP_PASSWORD are missing in .env: YES replies to alert emails are not read.")
 
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 client.on_connect = on_connect

@@ -30,7 +30,7 @@ The application has two sides:
 - Two ESP32 + DHT11 sensors publish temperature and humidity over MQTT (`Frig1`, `Frig2`)
 - Existing fridge dashboard keeps its live gauges, fan controls and per-fridge temperature thresholds
 - Supplemental BLE readings panel with temperature, humidity, light, motion and battery from `ble_readings`
-- Global fan status and control; ESP32 temperature alerts are still sent by `monitor.py`
+- Global fan status and control; the website emails the ESP32 temperature alerts through Brevo
 - Per-fridge temperature thresholds stored in the database
 - Email alert when a fridge is too warm; replying **YES** turns the fan (DC motor) on
 
@@ -94,11 +94,11 @@ Copy `.env.example` to `.env` and fill in:
 |---|---|
 | `SUPABASE_URL` | Supabase → Project Settings → API |
 | `SUPABASE_SECRET_KEY` | Secret key (server only, never commit it) |
-| `BREVO_API_KEY` | Brevo → SMTP & API → API keys (free plan: 300 emails a day). Sends receipts and password reset emails |
+| `BREVO_API_KEY` | Brevo → SMTP & API → API keys (free plan: 300 emails a day). Sends every email: receipts, password resets and fridge alerts |
 | `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | The sender: an address verified in Brevo (Senders, domains & IPs), and the name shown, e.g. `SuperStore` |
 | `APP_URL` | Address customers open the site at, used in email links, e.g. `http://192.168.1.50:8000` |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Gmail account and app password used by `monitor.py` for fridge alerts and the YES reply |
-| `ALERT_TO` | Address that receives fridge alerts (defaults to `GMAIL_USER`) |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Gmail inbox the fridge alert replies go to; `monitor.py` reads it and turns the fan on for a YES reply |
+| `ALERT_TO` | Address that receives fridge alerts and replies YES (defaults to `GMAIL_USER`) |
 
 ### 2. Database
 
@@ -115,11 +115,18 @@ sudo apt install php-cli php-curl mosquitto python3-gpiozero python3-paho-mqtt p
 php -S 0.0.0.0:8000 -t public
 ```
 
-In separate terminals, start the Phase 2 script and the BLE sensor bridge (it needs Pareto Anywhere running and `BLE_SENSOR_MAC` set in `.env`):
+For the demo, one command starts everything (Mosquitto, the website, `monitor.py`, the RFID reader, Pareto Anywhere with its Bluetooth forwarder, and `ble.py`), each with its own log in `logs/`. Ctrl+C stops them all and switches the fan off:
 
 ```bash
-python3 scripts/monitor.py   # fridge readings, alert emails and the fan motor
-python3 scripts/ble.py       # MSP01 sensor readings through Pareto Anywhere
+bash scripts/start-demo.sh
+```
+
+Or start them one by one, in separate terminals:
+
+```bash
+python3 scripts/monitor.py                          # fridge readings, YES replies and the fan motor
+python3 scripts/RFID_Scanner.py --port /dev/ttyACM0 # RFID reader (docs/RFID.md)
+python3 scripts/ble.py                              # MSP01 sensor through Pareto Anywhere (BLE_SENSOR_MAC in .env)
 ```
 
 Allow the ESP32 boards to reach the broker (`/etc/mosquitto/conf.d/superstore.conf`), then restart Mosquitto:

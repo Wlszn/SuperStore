@@ -58,7 +58,7 @@ Self-checkout is RFID only: the page listens to `/api/scans/latest`, looks every
 
 | Route | Description |
 |---|---|
-| `POST /api/readings` | `{"fridge": "Frig1", "temp": 4.0, "hum": 55.0}`, sent by `monitor.py`; answers whether the threshold is exceeded. |
+| `POST /api/readings` | `{"fridge": "Frig1", "temp": 4.0, "hum": 55.0}`, sent by `monitor.py`; answers whether the threshold is exceeded (`over_threshold`) and, when it is, whether the alert email was sent (`alert_emailed`: `true`, `false`, or `null` when none was due). |
 | `GET /api/readings/latest` | Latest reading per fridge and the fan state. |
 | `GET /api/fan`, `POST /api/fan` | Read or set `{"on": true}`. |
 | `GET /api/thresholds` | Every fridge with its maximum temperature. |
