@@ -19,8 +19,12 @@ class ProductModel
 
     private const MAX_PRICE = 99999999.99; // NUMERIC(10,2)
 
-    /** At or below this quantity the dashboard flags the product as low stock. */
+    /** Low-stock limit of a category before config/category_low_stock.sql is applied. */
     public const LOW_STOCK = 5;
+    public const MAX_LOW_STOCK = 9999;
+
+    /** ['Snacks' => 5, ...], loaded once per request by lowStockLimits(). */
+    private ?array $limits = null;
 
     /** All products with their current stock, for the inventory dashboard. */
     public function all(): array
@@ -49,6 +53,52 @@ class ProductModel
         $rows = SupaClient::rows('GET', 'categories', ['select' => 'name', 'order' => 'name.asc']);
 
         return array_column($rows, 'name');
+    }
+
+    /**
+     * Each category's low-stock limit: ['Beverages' => 8, 'Snacks' => 5, ...].
+     * Every category uses LOW_STOCK until config/category_low_stock.sql adds the column.
+     */
+    public function lowStockLimits(): array
+    {
+        if ($this->limits === null) {
+            try {
+                $rows = SupaClient::rows('GET', 'categories', ['select' => 'name,low_stock', 'order' => 'name.asc']);
+                $this->limits = array_combine(array_column($rows, 'name'), array_map('intval', array_column($rows, 'low_stock')));
+            } catch (RuntimeException $e) {
+                $this->limits = array_fill_keys($this->categories(), self::LOW_STOCK);
+            }
+        }
+
+        return $this->limits;
+    }
+
+    /** Check the limits sent by the form (low_stock[category] => number). Returns [limits, errors]. */
+    public function validateLowStock(array $input): array
+    {
+        $limits = [];
+        $errors = [];
+        foreach (array_keys($this->lowStockLimits()) as $category) {
+            $value = trim((string) ($input[$category] ?? ''));
+            if (!ctype_digit($value) || (int) $value > self::MAX_LOW_STOCK) {
+                $errors['low_stock[' . $category . ']'] = 'Enter a whole number from 0 to 9999.';
+                continue;
+            }
+            $limits[$category] = (int) $value;
+        }
+
+        return [$limits, $errors];
+    }
+
+    /** Save the limits that changed. $limits must come from validateLowStock(). */
+    public function saveLowStock(array $limits): void
+    {
+        foreach ($limits as $category => $limit) {
+            if (($this->lowStockLimits()[$category] ?? null) !== $limit) {
+                SupaClient::rows('PATCH', 'categories', ['name' => 'eq.' . $category], ['low_stock' => $limit]);
+            }
+        }
+        $this->limits = null;
     }
 
     /** The product type whose barcode (UPC) matches a scan, or null. */
@@ -217,7 +267,8 @@ class ProductModel
         $row['price'] = (float) $row['price'];
         if (isset($row['in_stock'])) {
             $row['in_stock'] = (int) $row['in_stock'];
-            $row['low_stock'] = $row['in_stock'] <= self::LOW_STOCK;
+            $row['low_stock_limit'] = $this->lowStockLimits()[$row['category'] ?? ''] ?? self::LOW_STOCK;
+            $row['low_stock'] = $row['in_stock'] <= $row['low_stock_limit'];
         }
 
         return $row;

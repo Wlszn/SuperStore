@@ -58,7 +58,8 @@ ALTER TABLE customers
 
 -- The categories the product form offers (a dropdown, not free text).
 CREATE TABLE categories (
-  name  VARCHAR(50) PRIMARY KEY
+  name       VARCHAR(50) PRIMARY KEY,
+  low_stock  INT NOT NULL DEFAULT 5 CHECK (low_stock BETWEEN 0 AND 9999)  -- at or below = low stock
 );
 INSERT INTO categories (name) VALUES
   ('Beverages'), ('Snacks'), ('Chocolate & candy'), ('Dairy'), ('Bakery'),

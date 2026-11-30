@@ -117,7 +117,6 @@
 
     const inventory = document.querySelector('[data-inventory-url]');
     if (inventory) {
-        const lowStock = Number(inventory.dataset.lowStock);
         const liveStatus = document.getElementById('inventory-live-status');
         const numberFormat = new Intl.NumberFormat(document.documentElement.lang || 'en');
         const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
@@ -187,7 +186,7 @@
 
                     stockByProduct.set(productId, stock);
                     units += stock;
-                    const isLow = stock <= lowStock;
+                    const isLow = product.low_stock === true; // the server compares with the category's limit
                     const isOut = stock === 0;
                     if (isOut) {
                         outOfStockProducts++;

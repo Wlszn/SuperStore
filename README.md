@@ -37,7 +37,7 @@ The application has two sides:
 **Phase 3: Store operations**
 - Product types identified by their barcode (UPC), with a category from a fixed list and a producer: "KitKat 4 Finger 45g" by Nestle
 - Every physical item has its own RFID tag (EPC). Receiving stock = scan the type's barcode, put all the new items on the reader
-- Stock = tagged items not sold yet; low-stock flags
+- Stock = tagged items not sold yet; low-stock flags with a limit set for each category on the Products page
 - Customer accounts: profile editing, password change and "Forgot your password?" by email; admins see every customer, edit accounts and can email a password reset link
 - Self-checkout (RFID only): put everything on the reader, all items appear at once, grouped by type ("KitKat × 5"); membership card, payment simulation, points, emailed receipt with a thank-you message (sent through Brevo right after payment)
 
@@ -102,7 +102,7 @@ Copy `.env.example` to `.env` and fill in:
 
 ### 2. Database
 
-For a fresh database, run `config/db.sql` in the Supabase SQL Editor. Then apply `config/checkout.sql`, `config/receipt_emails.sql`, `config/reports.sql`, `config/ble.sql` and `config/password_resets.sql`, in that order. All five are safe to run again on an existing database. Give your account admin access:
+For a fresh database, run `config/db.sql` in the Supabase SQL Editor. Then apply `config/checkout.sql`, `config/receipt_emails.sql`, `config/reports.sql`, `config/ble.sql`, `config/password_resets.sql`, `config/customer_activity.sql` and `config/category_low_stock.sql`, in that order. All seven are safe to run again on an existing database. Give your account admin access:
 
 ```sql
 UPDATE customers SET is_admin = TRUE WHERE email = 'you@example.com';

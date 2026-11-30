@@ -185,6 +185,7 @@ h2 { margin-bottom: 14px; font-size: 15px; font-weight: 650; }
 .ranking-list .rank { color: var(--muted); margin-right: 6px; font-variant-numeric: tabular-nums; }
 .ranking-list .empty { padding: 12px 0 0; }
 .inventory-charts { margin-bottom: 0; }
+.low-stock-settings .fields { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .print-report-meta { display: none; }
 .inventory-pie-layout { display: grid; grid-template-columns: minmax(100px, .8fr) 1fr; align-items: center; gap: 16px; margin-top: 12px; }
 .product-stock-pie { display: block; width: min(100%, 190px); margin: auto; }
@@ -349,7 +350,7 @@ dialog .notice { margin: 14px 0 0; }
 @media print {
     body { background: #fff; color: #17212b; font-size: 10pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .workspace { display: block; min-height: 0; }
-    .sidebar, .topbar, .page-heading, [data-inventory-url], .notice { display: none !important; }
+    .sidebar, .topbar, .page-heading, [data-inventory-url], .low-stock-settings, .notice { display: none !important; }
     #main { width: 100%; min-height: 0; }
     .content { padding: 0; }
     .print-report-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 0 9px; border-bottom: 2px solid #234b78; color: #596371; font-size: 9pt; }

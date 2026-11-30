@@ -1,12 +1,16 @@
 <?php
-
+/**
+ * @var array $products every product with in_stock, low_stock (bool) and low_stock_limit
+ * @var array $limits   each category's low-stock limit: ['Snacks' => 5, ...]
+ * @var string $csrfToken
+ */
 $title = 'Products';
 $section = 'products';
 require __DIR__ . '/_start.php';
 
 $units = array_sum(array_column($products, 'in_stock'));
-$availableProducts = count(array_filter($products, static fn ($product) => $product['in_stock'] > $lowStock));
-$lowStockProducts = count(array_filter($products, static fn ($product) => $product['in_stock'] > 0 && $product['in_stock'] <= $lowStock));
+$availableProducts = count(array_filter($products, static fn ($product) => !$product['low_stock']));
+$lowStockProducts = count(array_filter($products, static fn ($product) => $product['in_stock'] > 0 && $product['low_stock']));
 $outOfStockProducts = count(array_filter($products, static fn ($product) => $product['in_stock'] === 0));
 $maxProductStock = $products === [] ? 1 : max(1, max(array_column($products, 'in_stock')));
 $chartProducts = $products;
@@ -73,7 +77,7 @@ usort($chartProducts, static fn ($a, $b) => $b['in_stock'] <=> $a['in_stock'] ?:
 </section>
 
 <section class="panel" aria-label="Product catalog" data-i18n-aria-label="Product catalog"
-    data-inventory-url="/api/products/stock" data-low-stock="<?= (int) $lowStock ?>">
+    data-inventory-url="/api/products/stock">
     <div class="toolbar">
         <input id="search" class="search" type="search" placeholder="Search name, category or barcode" data-i18n-placeholder="Search name, category or barcode" aria-label="Search name, category or barcode" data-i18n-aria-label="Search name, category or barcode">
         <label class="filter"><input type="checkbox" id="stock-filter"> <span data-i18n>Needs restocking</span></label>
@@ -92,16 +96,16 @@ usort($chartProducts, static fn ($a, $b) => $b['in_stock'] <=> $a['in_stock'] ?:
             <tbody>
             <?php foreach ($products as $product): ?>
                 <?php $stock = $product['in_stock']; $id = $product['id']; ?>
-                <tr data-product data-product-id="<?= $id ?>" data-upc="<?= $e($product['upc'] ?? '') ?>" data-search="<?= $e(implode(' ', [$product['name'], $product['category'], $product['upc'], $product['producer']])) ?>" data-low="<?= $stock <= $lowStock ? 'true' : 'false' ?>">
+                <tr data-product data-product-id="<?= $id ?>" data-upc="<?= $e($product['upc'] ?? '') ?>" data-search="<?= $e(implode(' ', [$product['name'], $product['category'], $product['upc'], $product['producer']])) ?>" data-low="<?= $product['low_stock'] ? 'true' : 'false' ?>">
                     <th scope="row">
                         <a class="product-name" href="/products/show?id=<?= $id ?>"><?= $e($product['name']) ?></a>
                         <span class="subtext"><?= $e($product['producer']) ?></span>
                     </th>
-                    <td><?= $e($product['category']) ?></td>
+                    <td><?= $e($product['category']) ?><span class="subtext" data-i18n>Alert at <?= (int) $product['low_stock_limit'] ?> or fewer</span></td>
                     <td class="code"><?= $e($product['upc'] ?? '—') ?></td>
                     <td class="numeric"><?= $money($product['price']) ?></td>
                     <td class="numeric" data-stock-count><?= number_format($stock) ?></td>
-                    <td><span data-stock-status data-i18n class="stock <?= $stock <= 0 ? 'out' : ($stock <= $lowStock ? 'low' : 'available') ?>"><?= $stock <= 0 ? 'Out of stock' : ($stock <= $lowStock ? 'Low stock' : 'In stock') ?></span></td>
+                    <td><span data-stock-status data-i18n class="stock <?= $stock <= 0 ? 'out' : ($product['low_stock'] ? 'low' : 'available') ?>"><?= $stock <= 0 ? 'Out of stock' : ($product['low_stock'] ? 'Low stock' : 'In stock') ?></span></td>
                     <td><time data-restocked<?= empty($product['last_restocked']) ? '' : ' datetime="' . $e($product['last_restocked']) . '"' ?>><?= empty($product['last_restocked']) ? '—' : $e(date('M j, Y', strtotime($product['last_restocked']))) ?></time></td>
                     <td><div class="row-actions"><a href="/products/edit?id=<?= $id ?>"><span data-i18n>Edit</span></a><a href="/products/receive?id=<?= $id ?>"><span data-i18n>Receive</span></a></div></td>
                 </tr>
@@ -117,5 +121,25 @@ usort($chartProducts, static fn ($a, $b) => $b['in_stock'] <=> $a['in_stock'] ?:
     <div class="table-footer" id="inventory-live-status" role="status" aria-live="polite" data-i18n>Live inventory updates every 5 seconds.</div>
     <div class="table-footer" id="product-count" aria-live="polite" data-i18n><?= count($products) ?> <?= count($products) === 1 ? 'product' : 'products' ?></div>
 </section>
+
+<form class="panel section-gap low-stock-settings" method="post" action="/products/low-stock" data-action-form data-next="/products">
+    <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+    <div class="editor-body">
+        <h2><span data-i18n>Low-stock alerts by category</span></h2>
+        <p class="hint"><span data-i18n>A product is flagged as low stock when its units in stock are at or below its category's limit.</span></p>
+        <p class="notice" role="status" tabindex="-1" hidden></p>
+        <div class="fields">
+            <?php foreach ($limits as $category => $limit): ?>
+                <label><?= $e($category) ?>
+                    <input name="low_stock[<?= $e($category) ?>]" type="number" min="0" max="9999" step="1" required value="<?= (int) $limit ?>">
+                    <span data-error="low_stock[<?= $e($category) ?>]" class="field-error"></span>
+                </label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="editor-footer">
+        <button type="submit" class="button primary"><span data-i18n>Save limits</span></button>
+    </div>
+</form>
 
 <?php require __DIR__ . '/_end.php'; ?>

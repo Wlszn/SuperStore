@@ -58,8 +58,30 @@ class ProductController
 
         $this->render('products/index', [
             'products' => $products,
-            'lowStock' => ProductModel::LOW_STOCK,
+            'limits' => $this->products->lowStockLimits(),
         ]);
+    }
+
+    /** POST /products/low-stock: save each category's low-stock limit (low_stock[category] in the form). */
+    public function saveLowStock(): void
+    {
+        if (!$this->allowAction()) {
+            return;
+        }
+
+        try {
+            [$limits, $errors] = $this->products->validateLowStock((array) ($_POST['low_stock'] ?? []));
+            if ($errors !== []) {
+                $this->invalid($errors);
+                return;
+            }
+            $this->products->saveLowStock($limits);
+        } catch (RuntimeException $e) {
+            jsonResponse(503, ['status' => 'error', 'message' => 'Could not save the limits. Apply config/category_low_stock.sql in Supabase, then try again.']);
+            return;
+        }
+
+        jsonResponse(200, ['status' => 'success', 'message' => 'Low-stock limits saved.']);
     }
 
     /** GET /api/products/stock: current inventory for the admin product table. */
@@ -111,7 +133,7 @@ class ProductController
                 $this->csvCell($product['upc'] ?? ''),
                 number_format((float) $product['price'], 2, '.', ''),
                 $stock,
-                $stock <= 0 ? 'Out of stock' : ($stock <= ProductModel::LOW_STOCK ? 'Low stock' : 'In stock'),
+                $stock <= 0 ? 'Out of stock' : ($product['low_stock'] ? 'Low stock' : 'In stock'),
                 $this->csvCell($product['producer']),
                 $product['last_restocked'] ?? '',
             ], ',', '"', '');

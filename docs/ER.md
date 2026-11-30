@@ -9,7 +9,7 @@ Editable source: [`SuperStore-ERD.drawio`](SuperStore-ERD.drawio) (open it at ap
 | Table | One row is… | Used by |
 |---|---|---|
 | `customers` | One account (customer or admin), with membership number and points | Login, self-checkout |
-| `categories` | One category the product form offers | Management |
+| `categories` | One category the product form offers, with its low-stock limit (`low_stock`, default 5) | Management |
 | `products` | One product type, identified by its barcode ("KitKat 4 Finger 45g"), including its last restocked date | Management, self-checkout |
 | `items` | One physical item = one RFID tag; sold when `purchase_id` is set | Management, self-checkout |
 | `receptions` | One delivery of a product (how many tagged items, and the date) | Management |

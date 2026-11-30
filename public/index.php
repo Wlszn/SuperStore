@@ -98,6 +98,7 @@ $routes = [
     'POST /products'         => [ProductController::class, 'store'],
     'POST /products/update'  => [ProductController::class, 'update'],
     'POST /products/delete'  => [ProductController::class, 'delete'],
+    'POST /products/low-stock' => [ProductController::class, 'saveLowStock'],
     'GET /api/receptions/latest' => [ProductController::class, 'latestReception'],
     'POST /receptions'       => [ProductController::class, 'receive'],
     'GET /api/products/stock' => [ProductController::class, 'stock'],
