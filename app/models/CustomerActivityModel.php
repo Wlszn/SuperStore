@@ -32,6 +32,9 @@ final class CustomerActivityModel
             }
         }
         unset($day);
+        $counts = array_column($report['daily'], 'purchases');
+        $report['busiest'] = array_values(array_filter($report['daily'], static fn(array $day): bool => $day['purchases'] === max($counts)));
+        $report['quietest'] = array_values(array_filter($report['daily'], static fn(array $day): bool => $day['purchases'] === min($counts)));
         return $report;
     }
 }
