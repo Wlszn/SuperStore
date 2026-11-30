@@ -89,6 +89,17 @@ class BleReading
         return $rows ? $this->normalize($rows[0]) : null;
     }
 
+    /** The newest reading for every sensor MAC address. */
+    public function latestBySensor(): array
+    {
+        $rows = SupaClient::rows('GET', 'ble_latest_readings', [
+            'select' => self::COLUMNS,
+            'order'  => 'mac.asc',
+        ]);
+
+        return array_map([$this, 'normalize'], $rows);
+    }
+
     /** Make sure every value has a predictable PHP type (null stays null). */
     private function normalize(array $row): array
     {

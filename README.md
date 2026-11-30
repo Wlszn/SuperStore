@@ -28,7 +28,9 @@ The application has two sides:
 
 **Phase 2: Fridge monitoring**
 - Two ESP32 + DHT11 sensors publish temperature and humidity over MQTT (`Frig1`, `Frig2`)
-- Live dashboard with four gauges, fan status and over-temperature alerts
+- Existing fridge dashboard keeps its live gauges, fan controls and per-fridge temperature thresholds
+- Supplemental BLE readings panel with temperature, humidity, light, motion and battery from `ble_readings`
+- Global fan status and control; ESP32 temperature alerts are still sent by `monitor.py`
 - Per-fridge temperature thresholds stored in the database
 - Email alert when a fridge is too warm; replying **YES** turns the fan (DC motor) on
 
