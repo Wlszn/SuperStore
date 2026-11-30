@@ -110,9 +110,9 @@ $routes = [
 
     // Shared report entry points. Individual reports own their controllers.
     'GET /reports' => [App\Controllers\ReportController::class, 'index'],
-    'GET /reports/inventory' => [App\Controllers\ReportController::class, 'pending'],
-    'GET /reports/inventory/export' => [App\Controllers\ReportController::class, 'pending'],
-    'GET /api/reports/inventory' => [App\Controllers\ReportController::class, 'pending'],
+    'GET /reports/inventory' => [ProductController::class, 'index'],
+    'GET /reports/inventory/export' => [ProductController::class, 'export'],
+    'GET /api/reports/inventory' => [ProductController::class, 'stock'],
     'POST /api/reports/inventory/thresholds' => [App\Controllers\ReportController::class, 'pending'],
     'GET /reports/customers' => [App\Controllers\CustomerActivityController::class, 'page'],
     'GET /reports/customers/export' => [App\Controllers\CustomerActivityController::class, 'export'],
