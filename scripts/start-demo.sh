@@ -7,15 +7,15 @@
 # (logs/website.log, logs/monitor.log, ...). Press Ctrl+C to stop them all;
 # monitor.py switches the fan off as it stops.
 #
-# Defaults, which you can change for one run, e.g. RFID_PORT=/dev/ttyACM1 bash scripts/start-demo.sh
-#     RFID_PORT=/dev/ttyACM0             the RFID reader (ls /dev/ttyACM* lists the ports)
+# Defaults, which you can change for one run, e.g. RFID_PORT=/dev/ttyUSB1 bash scripts/start-demo.sh
+#     RFID_PORT=/dev/ttyUSB0             the RFID reader (ls /dev/ttyUSB* lists the ports, setup in docs/RFID.md)
 #     PARETO_DIR=~/pareto-anywhere       where Pareto Anywhere is installed
 #     BARNOWL_DIR=~/barnowl-hci          where barnowl-hci is installed
 set -u
 set -m                     # each program gets its own process group, so Ctrl+C only reaches this script
 cd "$(dirname "$0")/.."    # the project folder, wherever the script is started from
 
-RFID_PORT="${RFID_PORT:-/dev/ttyACM0}"
+RFID_PORT="${RFID_PORT:-/dev/ttyUSB0}"
 PARETO_DIR="${PARETO_DIR:-$HOME/pareto-anywhere}"
 BARNOWL_DIR="${BARNOWL_DIR:-$HOME/barnowl-hci}"
 
@@ -43,12 +43,14 @@ stop_all() {
     trap - INT TERM
     echo
     echo "Stopping everything..."
-    kill -INT "${pids[@]}" 2> /dev/null
+    # set -m gave each program its own process group (id = its pid): signal the whole group,
+    # so helpers a program started (PHP workers, Node child processes) stop with it.
+    for pid in "${pids[@]}"; do kill -INT -- "-$pid" 2> /dev/null; done
     for _ in $(seq 1 10); do                  # give them up to 5 seconds to finish
         kill -0 "${pids[@]}" 2> /dev/null || break
         sleep 0.5
     done
-    kill "${pids[@]}" 2> /dev/null           # anything still running is stopped now
+    for pid in "${pids[@]}"; do kill -- "-$pid" 2> /dev/null; done   # anything still running is stopped now
     wait 2> /dev/null
     echo "Everything is stopped."
     exit 0
@@ -62,6 +64,29 @@ fi
 
 echo "Starting the SuperStore demo..."
 
+# 0. Stop whatever an earlier start left running (only this user's copies), so nothing runs twice.
+#    Ctrl+C (SIGINT) first, like stop_all, so monitor.py switches the fan off; then force what is left.
+earlier=('php -S 0.0.0.0:8000' 'scripts/monitor.py' 'scripts/RFID_Scanner.py' 'scripts/ble.py'
+         'bin/pareto-anywhere' 'bin/barnowl-hci-forwarder')
+found=0
+for pattern in "${earlier[@]}"; do
+    if pgrep -u "$USER" -f "$pattern" > /dev/null; then
+        pkill -INT -u "$USER" -f "$pattern"
+        echo "  stopped  $pattern   (left over from an earlier start)"
+        found=1
+    fi
+done
+if [ "$found" = 1 ]; then
+    for _ in $(seq 1 10); do                  # up to 5 seconds
+        still=0
+        for pattern in "${earlier[@]}"; do pgrep -u "$USER" -f "$pattern" > /dev/null && still=1; done
+        [ "$still" = 0 ] && break
+        sleep 0.5
+    done
+    for pattern in "${earlier[@]}"; do pkill -u "$USER" -f "$pattern"; done
+    sleep 0.5
+fi
+
 # 1. Mosquitto (MQTT broker for the ESP32 boards). It is a system service, so it keeps running after Ctrl+C.
 if systemctl is-active --quiet mosquitto || sudo systemctl start mosquitto; then
     echo "  running  mosquitto   (system service)"
@@ -70,9 +95,8 @@ else
 fi
 
 # 2. The website. The scripts below send their data to it, so wait until it answers.
-if ss -ltn | grep -q ':8000 '; then
-    echo "  Port 8000 is already used: a website from an earlier start is still running."
-    echo "  Stop it with:  pkill -f 'php -S'   then run this script again."
+if ss -ltn | grep -q ':8000 '; then    # still used after step 0: another program or user has it
+    echo "  Port 8000 is used by another program:  sudo ss -ltnp | grep ':8000 '  shows which."
     stop_all
 fi
 start website env PHP_CLI_SERVER_WORKERS=4 php -S 0.0.0.0:8000 -t public   # 4 workers: every API call waits on Supabase
@@ -92,9 +116,20 @@ else
 fi
 
 # 5. BLE sensor: Pareto Anywhere, the Bluetooth forwarder that feeds it, then ble.py.
+#    They run from the user's own ~/pareto-anywhere and ~/barnowl-hci (no reelyactive user or
+#    systemd service needed). If a copy is already running, a second one would only fight it,
+#    so each is started only when it is not running yet.
 if [ -d "$PARETO_DIR" ] && [ -d "$BARNOWL_DIR" ]; then
-    start pareto env -C "$PARETO_DIR" node bin/pareto-anywhere
-    start forwarder env -C "$BARNOWL_DIR" node bin/barnowl-hci-forwarder
+    if ss -ltn | grep -q ':3001 '; then
+        echo "  running  pareto   (already running: not started again)"
+    else
+        start pareto env -C "$PARETO_DIR" node bin/pareto-anywhere
+    fi
+    if pgrep -f barnowl-hci-forwarder > /dev/null; then
+        echo "  running  forwarder   (already running: not started again)"
+    else
+        start forwarder env -C "$BARNOWL_DIR" node bin/barnowl-hci-forwarder
+    fi
     start ble python3 -u scripts/ble.py
 else
     skip ble "Pareto Anywhere or barnowl-hci is not installed in $PARETO_DIR / $BARNOWL_DIR"

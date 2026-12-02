@@ -29,7 +29,7 @@ The application has two sides:
 **Phase 2: Fridge monitoring**
 - Two ESP32 + DHT11 sensors publish temperature and humidity over MQTT (`Frig1`, `Frig2`)
 - Existing fridge dashboard keeps its live gauges, fan controls and per-fridge temperature thresholds
-- Supplemental BLE readings panel with temperature, humidity, light, motion and battery from `ble_readings`
+- BLE sensor page (`/ble`): live temperature, humidity, light, motion and battery from the Minew MSP01, history charts (1 h / 24 h / 7 days), latest readings and CSV export
 - Global fan status and control; the website emails the ESP32 temperature alerts through Brevo
 - Per-fridge temperature thresholds stored in the database
 - Email alert when a fridge is too warm; replying **YES** turns the fan (DC motor) on
@@ -125,16 +125,18 @@ Or start them one by one, in separate terminals:
 
 ```bash
 python3 scripts/monitor.py                          # fridge readings, YES replies and the fan motor
-python3 scripts/RFID_Scanner.py --port /dev/ttyACM0 # RFID reader (docs/RFID.md)
+python3 scripts/RFID_Scanner.py --port /dev/ttyUSB0 # RFID reader (docs/RFID.md)
 python3 scripts/ble.py                              # MSP01 sensor through Pareto Anywhere (BLE_SENSOR_MAC in .env)
 ```
 
-Allow the ESP32 boards to reach the broker (`/etc/mosquitto/conf.d/superstore.conf`), then restart Mosquitto:
+The ESP32 boards must reach the broker from the network. Check first: `grep -rn "listener\|allow_anonymous" /etc/mosquitto/`. Only if nothing is printed, add these two lines to `/etc/mosquitto/conf.d/superstore.conf` and run `sudo systemctl restart mosquitto` (the same `listener 1883` in two files stops Mosquitto from starting):
 
 ```
 listener 1883
 allow_anonymous true
 ```
+
+If Pareto Anywhere and barnowl-hci already run as system services on the Pi, `start-demo.sh` uses them and does not start a second copy. For the MSP01 to be heard all the time, its HT (and light) slot must advertise periodically: in BeaconSET Plus, Base Params on and Trigger Params off on those slots.
 
 ### 4. ESP32 boards
 
@@ -142,10 +144,10 @@ Open `scripts/esp32_sensor/esp32_sensor.ino` in the Arduino IDE, install **PubSu
 
 ### 5. RFID reader
 
-Set the reader to **CDC_COM** once (see [CF600 reader setup](docs/RFID.md)), plug it into the Pi, then in another terminal:
+Set the reader to **CDC_COM** once and do the one-time Pi driver setup (see [CF600 reader setup](docs/RFID.md)), plug it into the Pi, then in another terminal:
 
 ```bash
-python3 scripts/RFID_Scanner.py --port /dev/ttyACM0
+python3 scripts/RFID_Scanner.py --port /dev/ttyUSB0
 ```
 
 ### 6. Checkout demo and receipt email
@@ -164,7 +166,7 @@ See the [demonstration guide](docs/Demonstration.md) for the delivery, scan, pay
 | Products (admin) | `GET /products`, `/products/create`, `/products/edit`, `/products/show`, `/products/receive` |
 | Product actions (admin) | `POST /products`, `/products/update`, `/products/delete`, `/receptions` |
 | Scanners | `GET /api/products/lookup?code=` (barcode), `GET /api/items/lookup?epcs=` (RFID tags), `POST /api/scans`, `GET /api/scans/latest` |
-| BLE sensor | `POST /api/ble-readings`, `GET /api/ble-readings/latest` |
+| BLE sensor | `GET /ble`, `GET /ble/export`, `POST /api/ble-readings`, `GET /api/ble-readings/latest`, `/api/ble-readings/history`, `/api/ble-readings/sensors` |
 
 Request and response formats: [`docs/API.md`](docs/API.md).
 
@@ -181,7 +183,7 @@ Design, relationships and examples: [`docs/ER.md`](docs/ER.md). Editable diagram
 | 2 × ESP32 + DHT11 | 2 | Wi-Fi (MQTT) |
 | DC motor + driver | 2 | GPIO 22 (enable), 27 (in 1), 17 (in 2) |
 | USB barcode scanner | 3 | USB (keyboard mode) |
-| Chafon CF600 RFID reader | 3 | USB (virtual COM port, `/dev/ttyACM0`) |
+| Chafon CF600 RFID reader | 3 | USB (virtual COM port, `/dev/ttyUSB0` on the Pi) |
 
 All pins use BCM numbering on a Raspberry Pi 5.
 
