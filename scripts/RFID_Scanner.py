@@ -78,7 +78,7 @@ def publish(url, tags):
 def main():
     parser = argparse.ArgumentParser(description="CF600 serial bridge for SuperStore")
     parser.add_argument("--port", default=PORT, help="Reader port, for example /dev/ttyACM0 or COM6")
-    parser.add_argument("--url", default="http://127.0.0.1:8000", help="SuperStore base URL")
+    parser.add_argument("--url", default="http://localhost:8000", help="SuperStore base URL")
     args = parser.parse_args()
 
     with serial.Serial(args.port, BAUD, timeout=0.5) as reader:

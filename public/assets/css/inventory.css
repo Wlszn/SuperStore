@@ -683,6 +683,48 @@ input.basket-quantity { width: 5rem; font-variant-numeric: tabular-nums; }
 .ble-unit { color: var(--muted); font-size: 11px; font-weight: 500; }
 .ble-sensor-updated { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 
+/* BLE sensor page (/ble) */
+.ble-live { --ok: #2b7a78; --over: #a62531; --idle: #8a94a3; --state: var(--idle); margin-bottom: 28px; padding: 18px 20px; }
+.ble-live[data-state="online"] { --state: var(--ok); }
+.ble-live[data-state="offline"] { --state: var(--over); }
+.ble-live-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ble-live-head h2 { margin: 0 auto 0 0; font-size: 16px; }
+.ble-live-head code { color: var(--muted); font-size: 12px; }
+.ble-live-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1.4fr)) repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; margin: 20px 0 16px; }
+.ble-live-metrics dt { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.ble-live-metrics dd { display: flex; align-items: baseline; gap: 4px; margin: 0; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ble-live-metrics .ble-big dd { font-size: 40px; line-height: 1; }
+.ble-live-metrics .ble-big .ble-unit { font-size: 15px; }
+.ble-motion { padding: 3px 10px; border-radius: 999px; background: var(--track); font-size: 14px; }
+.ble-motion[data-motion="yes"] { background: var(--warn-bg); color: var(--warn-text); }
+.ble-motion[data-motion="no"] { background: var(--ok-bg); color: var(--ok-text); }
+.ble-battery.low { color: var(--red); }
+.ble-live-foot { margin: 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ble-live-foot span + span:not(:empty)::before { content: " · "; }
+.ble-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.ble-history-head h2 { margin: 0; font-size: 18px; }
+.range-switch { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.range-switch .button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.ble-history-status { margin: -10px 0 14px; font-size: 12px; }
+.ble-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.ble-chart { margin: 0; padding: 14px 16px; }
+.ble-chart figcaption { margin-bottom: 10px; font-size: 14px; font-weight: 650; }
+.ble-chart-box { position: relative; height: 260px; }
+.range-switch #ble-export { margin-left: 8px; }
+.ble-table { margin-top: 28px; overflow: hidden; }
+.ble-table-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding: 14px 16px; }
+.ble-table-head h2 { margin: 0; font-size: 16px; }
+.ble-table-head .hint { font-size: 12px; }
+.ble-table td { font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+    .ble-live-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ble-live-metrics .ble-big dd { font-size: 32px; }
+}
+@media screen {
+    :root[data-theme="dark"] .ble-live { --ok: #4fb8b2; --over: #ec7f89; }
+    :root[data-theme="dark"] .range-switch .button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+}
+
 @media (max-width: 420px) {
     .fridge { padding: 16px 14px; }
     .gauges { gap: 4px 8px; }

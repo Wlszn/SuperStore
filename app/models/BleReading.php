@@ -100,6 +100,73 @@ class BleReading
         return array_map([$this, 'normalize'], $rows);
     }
 
+    /**
+     * Readings of one sensor over the last $hours, averaged per $bucketMinutes (SQL function
+     * ble_history in config/ble.sql). Oldest first; 'motion' is true if any reading in the bucket had motion.
+     */
+    public function history(string $mac, int $hours, int $bucketMinutes): array
+    {
+        $rows = SupaClient::rows('POST', 'rpc/ble_history', null, [
+            'p_mac'            => $mac,
+            'p_hours'          => $hours,
+            'p_bucket_minutes' => $bucketMinutes,
+        ]);
+
+        return array_map(fn(array $row): array => [
+            'time'        => $row['bucket'],
+            'temperature' => $row['temperature'] === null ? null : (float) $row['temperature'],
+            'humidity'    => $row['humidity'] === null ? null : (float) $row['humidity'],
+            'illuminance' => $row['illuminance'] === null ? null : (float) $row['illuminance'],
+            'motion'      => $row['motion'] === null ? null : (bool) $row['motion'],
+        ], $rows);
+    }
+
+    /** The $limit newest readings of one sensor, newest first (the table of the BLE sensor page). */
+    public function recent(string $mac, int $limit): array
+    {
+        $rows = SupaClient::rows('GET', self::TABLE, [
+            'select' => self::COLUMNS,
+            'mac'    => 'eq.' . $mac,
+            'order'  => 'recorded_at.desc,id.desc',
+            'limit'  => $limit,
+        ]);
+
+        return array_map([$this, 'normalize'], $rows);
+    }
+
+    /**
+     * One page of a sensor's readings recorded since $since (ISO time), oldest first, with an id
+     * above $afterId. The CSV export asks for the next page with the last id it got, until a page
+     * comes back shorter than $limit (Supabase returns at most 1000 rows per request).
+     */
+    public function pageSince(string $mac, string $since, int $afterId, int $limit): array
+    {
+        $rows = SupaClient::rows('GET', self::TABLE, [
+            'select'      => self::COLUMNS,
+            'mac'         => 'eq.' . $mac,
+            'recorded_at' => 'gte.' . $since,
+            'id'          => 'gt.' . $afterId,
+            'order'       => 'id.asc',
+            'limit'       => $limit,
+        ]);
+
+        return array_map([$this, 'normalize'], $rows);
+    }
+
+    /** When the sensor last detected motion, or null if it never has. */
+    public function lastMotion(string $mac): ?string
+    {
+        $rows = SupaClient::rows('GET', self::TABLE, [
+            'select' => 'recorded_at',
+            'mac'    => 'eq.' . $mac,
+            'motion' => 'is.true',
+            'order'  => 'recorded_at.desc',
+            'limit'  => 1,
+        ]);
+
+        return $rows[0]['recorded_at'] ?? null;
+    }
+
     /** Make sure every value has a predictable PHP type (null stays null). */
     private function normalize(array $row): array
     {

@@ -17,7 +17,7 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
     <title <?= !isset($product) || $title !== $product['name'] ? 'data-i18n' : '' ?>><?= $e($title) ?> · SuperStore</title>
     <script src="/assets/js/theme.js"></script>
     <link rel="stylesheet" href="/assets/css/inventory.css">
-    <?php if (in_array($section, ['sales', 'reports', 'customer-activity'], true)): ?><script src="/assets/js/vendor/chart.umd.min.js" defer></script><?php endif; ?>
+    <?php if (in_array($section, ['sales', 'reports', 'customer-activity', 'ble'], true)): ?><script src="/assets/js/vendor/chart.umd.min.js" defer></script><?php endif; ?>
     <script src="/assets/js/form-utils.js" defer></script>
     <script src="/assets/js/language.js" defer></script>
     <script src="/assets/js/notifications.js" defer></script>
@@ -70,6 +70,9 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
                     <a href="/dashboard" class="nav-link <?= $section === 'fridges' ? 'current' : '' ?>" <?= $section === 'fridges' ? 'aria-current="page"' : '' ?>>
                         <span class="nav-icon" aria-hidden="true">❄</span><span data-i18n>Fridge dashboard</span>
                     </a>
+                    <a href="/ble" class="nav-link <?= $section === 'ble' ? 'current' : '' ?>" <?= $section === 'ble' ? 'aria-current="page"' : '' ?>>
+                        <span class="nav-icon" aria-hidden="true">◎</span><span data-i18n>BLE sensor</span>
+                    </a>
                 </div>
             <?php endif; ?>
         </nav>
@@ -83,7 +86,7 @@ $money = static fn ($value): string => '$' . number_format((float) $value, 2);
         <div class="topbar">
             <button type="button" class="button" id="language-switch" aria-label="Change language">FR</button>
             <button type="button" class="button theme-switch" id="theme-switch" aria-label="Switch to dark mode" data-i18n-aria-label="Switch to dark mode" aria-pressed="false"><span aria-hidden="true">🌙</span></button>
-            <?php if ($section === 'fridges'): ?>
+            <?php if ($section === 'fridges' || $section === 'ble'): ?>
                 <a href="/dashboard"><span data-i18n>Monitoring</span></a>
             <?php elseif ($section === 'products' || $section === 'receive'): ?>
                 <a href="/products"><span data-i18n>Inventory</span></a>
