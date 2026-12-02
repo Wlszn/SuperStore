@@ -26,7 +26,7 @@ On Windows:
     pip install pyserial
     python scripts/RFID_Scanner.py --port COM6
 
-Use the port shown in Device Manager (Windows) or by `ls /dev/ttyACM*` (Pi). `--url` sets the SuperStore address and defaults to `http://127.0.0.1:8000`. With tags on the reader the script prints `Sent 4 tag(s) to SuperStore.` about twice a second. If the Pi answers "Permission denied", run `sudo usermod -aG dialout $USER`, then log out and back in. Stop the script with Ctrl+C.
+Use the port shown in Device Manager (Windows) or by `ls /dev/ttyACM*` (Pi). `--url` sets the SuperStore address and defaults to `http://localhost:8000` (the same address `php -S localhost:8000` listens on). With tags on the reader the script prints `Sent 4 tag(s) to SuperStore.` about twice a second. If the Pi answers "Permission denied", run `sudo usermod -aG dialout $USER`, then log out and back in. Stop the script with Ctrl+C.
 
 ## How it works
 

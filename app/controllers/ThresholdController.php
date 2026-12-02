@@ -23,7 +23,7 @@ class ThresholdController
         $this->fridges = new Fridge();
     }
 
-    /** GET /dashboard: render the live fridge and BLE dashboards. */
+    /** GET /dashboard: render the live fridge dashboard (the BLE sensor has its own page, /ble). */
     public function index(): void
     {
         if (!$this->isAdmin()) {

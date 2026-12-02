@@ -21,3 +21,20 @@ FROM ble_readings
 ORDER BY mac, recorded_at DESC, id DESC;
 
 GRANT SELECT ON ble_latest_readings TO service_role;
+
+-- BLE sensor page: one sensor's readings over the last p_hours, averaged per p_bucket_minutes,
+-- so a 7-day chart gets about 80 points instead of every reading.
+-- motion = true if motion was detected at least once in that bucket.
+CREATE OR REPLACE FUNCTION ble_history(p_mac varchar, p_hours int, p_bucket_minutes int)
+RETURNS TABLE (bucket timestamptz, temperature numeric, humidity numeric, illuminance numeric, motion boolean, readings int)
+LANGUAGE sql STABLE AS $$
+  SELECT to_timestamp(floor(extract(epoch FROM recorded_at) / (p_bucket_minutes * 60)) * (p_bucket_minutes * 60)),
+         round(avg(temperature), 1), round(avg(humidity), 1), round(avg(illuminance), 1),
+         bool_or(motion), count(*)::int
+  FROM ble_readings
+  WHERE mac = p_mac AND recorded_at >= now() - make_interval(hours => p_hours)
+  GROUP BY 1
+  ORDER BY 1;
+$$;
+REVOKE ALL ON FUNCTION ble_history(varchar, int, int) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION ble_history(varchar, int, int) TO service_role;

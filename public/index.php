@@ -130,6 +130,9 @@ $routes = [
     'GET /reports/sales/export' => [SalesReportController::class, 'export'],
 
     //MSP01 BLE sensor
+    'GET /ble'                     => [BleApiController::class, 'page'],
+    'GET /ble/export'              => [BleApiController::class, 'export'],
+    'GET /api/ble-readings/history' => [BleApiController::class, 'history'],
     'POST /api/ble-readings'       => [BleApiController::class, 'store'],
     'GET /api/ble-readings/latest' => [BleApiController::class, 'latest'],
     'GET /api/ble-readings/sensors' => [BleApiController::class, 'sensors'],
