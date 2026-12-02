@@ -45,11 +45,17 @@ known = {"temp": None, "hum": None, "lux": None, "motion": None, "battery": None
 
 
 def read_dynamb():
-    """The sensor's latest decoded data from Pareto Anywhere, or None if it has none."""
+    """The sensor's latest decoded data from Pareto Anywhere, or None if it has none.
+    Pareto answers 404 when it has not heard the sensor recently: that is None too."""
     url = f"{PARETO_URL}/context/device/{MAC}/{ID_TYPE}"
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(request, timeout=10) as response:
-        context = json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            context = json.load(response)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
     for device in (context.get("devices") or {}).values():
         if device.get("dynamb"):
             return device["dynamb"]
@@ -86,6 +92,7 @@ if len(MAC) != 12:
 print(f"Watching {MAC}/{ID_TYPE} on {PARETO_URL}...")
 last_seen = None    # timestamp of the last packet already sent
 online = True
+heard = None        # whether Pareto Anywhere currently hears the sensor
 
 while True:
     try:
@@ -97,6 +104,11 @@ while True:
         online = False
         time.sleep(POLL_SECONDS)
         continue
+
+    if (dynamb is not None) != heard:
+        heard = dynamb is not None
+        print("Pareto Anywhere hears the sensor." if heard
+              else "Pareto Anywhere has not heard the sensor recently (check it is on and its HT slot advertises).")
 
     # Only send when the sensor has sent a new packet since the last time.
     stamp = dynamb.get("timestamp") if dynamb else None
