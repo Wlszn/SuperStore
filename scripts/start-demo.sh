@@ -13,6 +13,9 @@
 #     BARNOWL_DIR=~/barnowl-hci          where barnowl-hci is installed
 set -u
 set -m                     # each program gets its own process group, so Ctrl+C only reaches this script
+# With set -m, a command run in the foreground (sleep, curl...) takes the terminal and gets
+# Ctrl+C instead of this script, so the trap would never run. That is why waits below are
+# written "sleep N & wait $!": the script itself waits, and Ctrl+C reaches stop_all at once.
 cd "$(dirname "$0")/.."    # the project folder, wherever the script is started from
 
 RFID_PORT="${RFID_PORT:-/dev/ttyUSB0}"
@@ -41,6 +44,7 @@ skip() {
 # the RFID script stops the reader, like when they are stopped in their own terminal.
 stop_all() {
     trap - INT TERM
+    set +m                                    # no "[1] Interrupt ..." job messages while stopping
     echo
     echo "Stopping everything..."
     # set -m gave each program its own process group (id = its pid): signal the whole group,
@@ -70,8 +74,8 @@ earlier=('php -S 0.0.0.0:8000' 'scripts/monitor.py' 'scripts/RFID_Scanner.py' 's
          'bin/pareto-anywhere' 'bin/barnowl-hci-forwarder')
 found=0
 for pattern in "${earlier[@]}"; do
-    if pgrep -u "$USER" -f "$pattern" > /dev/null; then
-        pkill -INT -u "$USER" -f "$pattern"
+    if pgrep -u "$(id -un)" -f "$pattern" > /dev/null; then
+        pkill -INT -u "$(id -un)" -f "$pattern"
         echo "  stopped  $pattern   (left over from an earlier start)"
         found=1
     fi
@@ -79,11 +83,11 @@ done
 if [ "$found" = 1 ]; then
     for _ in $(seq 1 10); do                  # up to 5 seconds
         still=0
-        for pattern in "${earlier[@]}"; do pgrep -u "$USER" -f "$pattern" > /dev/null && still=1; done
+        for pattern in "${earlier[@]}"; do pgrep -u "$(id -un)" -f "$pattern" > /dev/null && still=1; done
         [ "$still" = 0 ] && break
         sleep 0.5
     done
-    for pattern in "${earlier[@]}"; do pkill -u "$USER" -f "$pattern"; done
+    for pattern in "${earlier[@]}"; do pkill -u "$(id -un)" -f "$pattern"; done
     sleep 0.5
 fi
 
@@ -102,7 +106,7 @@ fi
 start website env PHP_CLI_SERVER_WORKERS=4 php -S 0.0.0.0:8000 -t public   # 4 workers: every API call waits on Supabase
 for _ in $(seq 1 20); do
     curl -s -o /dev/null http://localhost:8000/login && break
-    sleep 0.5
+    sleep 0.5 & wait $!
 done
 
 # 3. Fridges, alert replies and the fan. -u: print each line to the log right away.
@@ -145,7 +149,7 @@ echo
 # Report any program that stops on its own, once, with the end of its log.
 stopped=()
 while true; do
-    sleep 5
+    sleep 5 & wait $!
     for i in "${!pids[@]}"; do
         if [ -z "${stopped[$i]:-}" ] && ! kill -0 "${pids[$i]}" 2> /dev/null; then
             stopped[$i]=1
