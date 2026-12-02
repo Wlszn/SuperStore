@@ -75,7 +75,7 @@ if ss -ltn | grep -q ':8000 '; then
     echo "  Stop it with:  pkill -f 'php -S'   then run this script again."
     stop_all
 fi
-start website php -S 0.0.0.0:8000 -t public
+start website env PHP_CLI_SERVER_WORKERS=4 php -S 0.0.0.0:8000 -t public   # 4 workers: every API call waits on Supabase
 for _ in $(seq 1 20); do
     curl -s -o /dev/null http://localhost:8000/login && break
     sleep 0.5
